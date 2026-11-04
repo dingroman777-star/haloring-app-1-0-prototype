@@ -1,17 +1,18 @@
 {
-  "version": "6.6-r12-20260920",
+  "version": "6.6-r15-20261104",
   "appVersion": "6.6",
-  "createdAt": "2026-09-19T16:48:31.901Z",
+  "createdAt": "2026-11-04T02:41:03.819Z",
   "variant": "team-full-synthetic-demo",
-  "previousDeploymentCommit": "4dd55bac2766ece5a2706daf15ee9ec5e22488ac",
-  "sourceDirectory": "prototypes/app/team-full-demo-v6.5.3-20260908",
-  "onlineEntry": "https://dingroman777-star.github.io/haloring-app-1-0-prototype/?v=6.6-r12-20260920&scene=full&demo=new#TOD-01",
-  "partnerEntry": "https://dingroman777-star.github.io/haloring-app-1-0-prototype/?v=6.6-r12-20260920&scene=full&partnerCase=L4&demo=new#AGT-05",
+  "previousDeploymentCommit": "f2911ec68d309f40928d9a89612d57ccd879c997",
+  "sourceDirectory": "prototypes/app/health-reports-complete-20261104",
+  "onlineEntry": "https://dingroman777-star.github.io/haloring-app-1-0-prototype/?v=6.6-r15-20261104&scene=full&demo=new#TOD-01",
+  "partnerEntry": "https://dingroman777-star.github.io/haloring-app-1-0-prototype/?v=6.6-r15-20261104&scene=full&demo=new&partnerCase=L4#AGT-05",
   "transformations": [
-    "R11 runtime preserved except device-home-page.js and team-fixtures.js; index.html cache keys for these two scripts use 6.6-r12-20260920.",
-    "Changed runtime text normalized to LF for byte-exact GitHub Pages release hashes."
+    "Preserve R12 runtime except the nine report-related files listed in updatedRuntimeFiles.",
+    "Normalize updated text to LF; publish R15 cache keys for changed report modules and fixtures.",
+    "Public title identifies the full App prototype; local-only README, QA, screenshots and tests are excluded."
   ],
-  "scope": "Static prototype only. Mock signing, bank input and H5 previews; no real financial services or separate overseas H5 infrastructure deployed.",
+  "scope": "Static synthetic prototype. Reports use frozen simulated samples, not live health data or validated health algorithms. Existing mock signing, bank entry and H5 previews remain unchanged.",
   "files": {
     ".nojekyll": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
     "about-legal-page.css": "e744ba3e23bc17960f7199b23783d20ed4ce3d2dfb1b219cbbebdc16b68b9f52",
@@ -136,11 +137,11 @@
     "halo-settings-page.css": "227a9e51f4275b6f4fd6bb43d1f15c071e43f6b2d8d632fbd98282594a4b1d73",
     "halo-settings-page.js": "bf4d93666e2d9607d707ca284b65909e912212ab358fbc248f4fc8ce79df1cb2",
     "health-reports-page.css": "3bc917a24b2f66f9f5284361a21e461345d39cab6ef4233180532bf73c12427e",
-    "health-reports-page.js": "ab5a5ec5dee00f880cae7713889dbad6e17ecba4d6bf8a471405699907fd1b62",
+    "health-reports-page.js": "bd8149fdde133830326873a869ac1d642fc8a2e0602b8bd413eb418878ffd0a5",
     "heart-trend.js": "f7512c7bdeaedf84ac7a9763204f7ae840f2215c8ad34f0a53169868637671a6",
     "help-center-page.css": "21c1c944bd112057b7bb06753c625b1bd41d736ba843353ea8ed237be4f80ad5",
     "help-center-page.js": "19a7e1b7ba9611ec4724a290481bba0e62becbffba313eac48df2f9ba7e928f0",
-    "index.html": "fde591946a130477688618e884295b4bab53f1f89ca7b220cadf3a8e197f1c04",
+    "index.html": "9f814a23bafa4e4e83e084c130a822816a9f7ac300e1a155f0ab811f8c6522f8",
     "measurement-center.css": "36b6e981d1836a1a542812de6886e192dfc6f0fb975252db61423937eecffead",
     "measurement-center.js": "daeedf6a0040d91615b548275d735c0f8d4bd588c2b76903f02a9c1a53175f4c",
     "member-badges-page.css": "779034ddc786dc2968df0a0ed9fa56078476ac7a30ee783e8949e9407922520d",
@@ -188,7 +189,7 @@
     "oxygen-measurement.js": "bab1d1b40ba973648cc7c688120c8a464b24e515cbb0dac67052e4fd46f84f85",
     "oxygen-trend.css": "8e38a358d25b3da526b9bca7a65d7edf45818632f1c45eb035f27fcefe5f7d70",
     "oxygen-trend.js": "adefcfc25d84d4b0743af39dcea7ba8403c6de511d48b0ac8fb8c108ca6cd580",
-    "pages-data.js": "4d010ce9bfcf47a5f2762406c066c25ead682fed1cc6bb39df00e70cdc1efa52",
+    "pages-data.js": "df8d31d036c893c7562c56c1a848f976bfc6d898008cfdd5133c7c591b70a58f",
     "partner-navigation.js": "26a0d433152c0c349562abf70341c056ee9ff96c3c782ae9e0842d50f1eb681e",
     "partner-party.js": "c2a965da88b457976b6c74066d5d3061f8f76724434ab21bfe3c733d92820d32",
     "partner-review-model.js": "ce00c8af63d57632f9f3665ac72a21f4c66eeb1d47de72e77802d00e8906a693",
@@ -298,12 +299,32 @@
     "system-health-source.js": "5b1f787f4754dd4ed20d33dfff95835d2abfe7b0567f80753b76bfad4dafa46a",
     "team-demo.css": "d52a4e99e617633cef189af8b1c6ba2a8bcf31b138204e75398c51bb2d9be84a",
     "team-entry.js": "f451a875b3c83957487ab1b26523be2f5b5f886b406475642d2a51c191586d6b",
-    "team-fixtures.js": "a0627cf984281eeb961590bc5e685ef5179fcba808cd565192369acb47468070",
+    "team-fixtures.js": "c25241e0c9f256e4aa1c2091d33665963893386fcac4e32bc2fa0ceff83e150a",
     "team-report-preview.js": "9d2781a58513954bce4ce13951cb8e98a16c8e784721cd797b432868bd4481c4",
     "temperature-trend.css": "41e1eb1c0fe13efa0a139445650255b18249938eb491306b81f25a56b22cb728",
     "temperature-trend.js": "b8b12a28dbb787eb7a26359969b9e642f13983e4952d13fbbb49b84ad7a55403",
-    "today-rhythm-storage.js": "bca8eed806611eada9ca06caffdfc607e7300f77d731430a0861d4cbf09a6194"
+    "today-rhythm-storage.js": "bca8eed806611eada9ca06caffdfc607e7300f77d731430a0861d4cbf09a6194",
+    "health-report-detail.js": "3b12a6a9426b7ecf3786431592e5f6694eb67e745a6b6b56020541ea95632e1e",
+    "health-report-detail.css": "7b7876eca4951572178b77929f1e3840550eca52a1a45cec96d7ff27d0261d9a",
+    "report-dimensions.js": "5de2e2e7e9d56331077486025c1cd8adc4bfa7373c2f5a66b4c1512bdc130708",
+    "report-dimensions-view.js": "425b0009828f105c20ede38499dfa700a443170afeb97daa0da3d17ffc16ce7c",
+    "report-dimensions.css": "6a84f60b93962de8bd64f318ed98145236de33115cc2c650c54818f9c396812e"
   },
   "deviceEntry": "https://dingroman777-star.github.io/haloring-app-1-0-prototype/?v=6.6-r12-20260920&scene=full&demo=new#DEV-10",
-  "hotfix": "DEV-10: complete new fixture device identity and repair existing owned rows without resetting demo progress; recover the same-device receipt missed by the old empty view."
+  "hotfix": "DEV-10: complete new fixture device identity and repair existing owned rows without resetting demo progress; recover the same-device receipt missed by the old empty view.",
+  "reportEntries": {
+    "first14": "https://dingroman777-star.github.io/haloring-app-1-0-prototype/?v=6.6-r15-20261104&scene=full&demo=new&reportView=first14#TOD-09",
+    "monthly": "https://dingroman777-star.github.io/haloring-app-1-0-prototype/?v=6.6-r15-20261104&scene=full&demo=new&reportView=monthly#TOD-09"
+  },
+  "updatedRuntimeFiles": [
+    "index.html",
+    "health-reports-page.js",
+    "team-fixtures.js",
+    "pages-data.js",
+    "health-report-detail.js",
+    "health-report-detail.css",
+    "report-dimensions.js",
+    "report-dimensions-view.js",
+    "report-dimensions.css"
+  ]
 }

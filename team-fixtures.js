@@ -105,7 +105,8 @@
     }}};
     const lastMonthDate=new Date(now+8*3600000);lastMonthDate.setUTCDate(1);lastMonthDate.setUTCDate(0);const lastMonth=lastMonthDate.toISOString().slice(0,7);
     const monthNights=nights.filter(n=>n.date.startsWith(lastMonth));
-    if(monthNights.length)app.healthReports.accounts[recordScope].reports.push({id:'TEAM-REPORT-MONTH',type:'monthly',title:`${Number(lastMonth.slice(5))} 月健康回顾`,status:'ready',range:{start:lastMonth+'-01',end:lastMonthDate.toISOString().slice(0,10)},nights:monthNights,generatedAt:at(),ruleVersion:'team-synthetic-monthly-v1',simulated:true});
+    app.healthReports.accounts[recordScope].reports.push({id:'TEAM-REPORT-MONTH',type:'monthly',title:`${Number(lastMonth.slice(5))} 月健康回顾`,status:'ready',range:{start:lastMonth+'-01',end:lastMonthDate.toISOString().slice(0,10)},nights:monthNights,generatedAt:at(),ruleVersion:'team-synthetic-monthly-v1',simulated:true});
+    app.healthReports.accounts[recordScope].reports = app.healthReports.accounts[recordScope].reports.map(report => window.HALO_REPORT_DETAIL.sample(report));
     for (const [id,title,days,duration,price,done] of [['yoga-evening','暮色舒展瑜伽',2,60,99,true],['pilates-morning','晨间核心普拉提',-5,50,0,false]]) {
       const start=new Date(now-days*DAY-duration*60000).toISOString(),end=at(days),bookingId=`TEAM-BOOK-${id}`,sessionId=`TEAM-SESSION-${id}`;
       // Keep historical demo reports chronological at every hour, including late-night sessions.

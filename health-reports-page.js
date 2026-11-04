@@ -6,7 +6,7 @@
     const blank = () => ({ ledger: null, request: null, reports: [], view: { panel: "home", id: "", top: 0 }, entry: null, positions: {} });
     let error = "", timer = null, storageBlocked = false, demoOutcome = "success";
     const query = new URLSearchParams(location.search).get("reportPreview");
-    const scenarios = ["collecting", "ready", "failed", "monthly"];
+    const scenarios = ["collecting", "ready", "failed", "monthly", "first14"];
     let demo = scenarios.includes(query);
     const mode = () => demo ? "demo" : owner();
     function book() {
@@ -20,7 +20,7 @@
       }
       if (!Array.isArray(value.reports)) value.reports = [];
       if (!object(value.view)) value.view = blank().view;
-      if (!["home", "nights", "report"].includes(value.view.panel)) value.view = blank().view;
+      if (!["home", "nights", "report", "share"].includes(value.view.panel)) value.view = blank().view;
       if (!object(value.positions)) value.positions = {};
       if (!object(value.entry)) value.entry = null;
       return value;
@@ -53,7 +53,7 @@
     const rangeLabel = range => `${range.start.slice(0, 4)}年 ${dateLabel(range.start)} — ${dateLabel(range.end)}`;
     function snapshot(request, type = "first14", range) {
       const included = clone(request.nights);
-      return { id: request.reportId, type, status: "ready", title: type === "first14" ? "我的首份 14 晚报告" : "8 月健康回顾", range: range || { start: included[0].date, end: included.at(-1).date }, generatedAt: new Date().toISOString(), ruleVersion: request.ruleVersion, nights: included, sourceChanged: false, simulated: true };
+      return window.HALO_REPORT_DETAIL.sample({ id: request.reportId, type, status: "ready", title: type === "first14" ? "我的首份 14 晚报告" : "8 月健康回顾", range: range || { start: included[0].date, end: included.at(-1).date }, generatedAt: new Date().toISOString(), ruleVersion: request.ruleVersion, nights: included, sourceChanged: false, simulated: true });
     }
     function fixture(scenario) {
       const value = blank();
@@ -72,14 +72,23 @@
         value.ledger = null;
       }
       value.scenario = scenario;
+      if (scenario === "first14") value.reports.push(snapshot({ reportId: "demo-first14-complete", ruleVersion: "demo-valid-night-v1", nights: validNights(value).slice(0,14) }));
+      value.reports = value.reports.map(report => window.HALO_REPORT_DETAIL.sample(report));
       return value;
     }
     if (demo && (!object(state.healthReportsDemo) || state.healthReportsDemo.scenario !== query)) state.healthReportsDemo = fixture(query);
+    const directType = new URLSearchParams(location.search).get("reportView");
+    const directReport = ["first14", "monthly"].includes(directType) && availableReports().find(report => report.type === directType);
+    if (directReport && book().view.panel === "home") book().view = { panel: "report", id: directReport.id, top: 0 };
     function capture() {
       if (screen.dataset.page !== "TOD-09" || state.current !== "TOD-09") return;
       const value = book(), key = `${value.view.panel}:${value.view.id || ""}`;
       value.view.top = screen.scrollTop;
       value.positions[key] = screen.scrollTop;
+      if (value.view.panel === "report") {
+        if (!object(value.disclosures)) value.disclosures = {};
+        value.disclosures[value.view.id] = Object.fromEntries(Array.from(screen.querySelectorAll(".report-complete details"), element => [element.querySelector(":scope > summary")?.textContent.trim(), element.open]));
+      }
     }
     function context() { return { mode: mode(), view: clone(book().view), entry: clone(book().entry) }; }
     function historyFields(target) { return target === "TOD-09" ? { healthReportContext: context() } : {}; }
@@ -99,7 +108,7 @@
       if (saved.mode === "demo") demo = true;
       else if (saved.mode !== owner()) { book().view = blank().view; return; }
       else demo = false;
-      if (object(saved.view) && ["home", "nights", "report"].includes(saved.view.panel)) book().view = clone(saved.view);
+      if (object(saved.view) && ["home", "nights", "report", "share"].includes(saved.view.panel)) book().view = clone(saved.view);
       if (object(saved.entry)) book().entry = clone(saved.entry);
       book().externalRoute = "";
       error = "";
@@ -116,6 +125,7 @@
     }
     function back() {
       capture();
+      if (book().view.panel === "share") { show("report", book().view.id, false); return; }
       if (book().view.panel !== "home") {
         // Prefer the actual list/history entry; fall back for a restored direct detail.
         if (history.state?.healthReportContext?.view.panel !== "home" && history.length > 1 && book().detailFromList) { history.back(); return; }
@@ -130,7 +140,7 @@
       if (history.state?.trail?.at(-2) === target) history.back(); else go(target, false);
     }
     function backFromExternal() {
-      if (!["DEV-10", "HLT-00"].includes(state.current) || book().externalRoute !== state.current || history.state?.trail?.at(-2) !== "TOD-09") return false;
+      if (!["DEV-10", "HLT-00", "TOD-02", "NIG-01"].includes(state.current) || book().externalRoute !== state.current || history.state?.trail?.at(-2) !== "TOD-09") return false;
       book().externalRoute = ""; persist(); history.back(); return true;
     }
     function begin(retry = false) {
@@ -205,6 +215,27 @@
       else if (intent === "home") back();
       else if (intent === "nights") { book().detailFromList = book().view.panel === "home"; show("nights"); }
       else if (intent.startsWith("open:")) openReport(intent.slice(5));
+      else if (intent === "share") show("share", book().view.id);
+      else if (intent === "return-detail") show("report", book().view.id, false);
+      else if (intent.startsWith("section:")) {
+        const id = intent.slice(8);
+        if (["timing", "change", "variation", "weeks", "recovery", "habits"].includes(id)) {
+          const section = screen.querySelector(`#report-${id}`);
+          if (section) {
+            const disclosure = section.querySelector(".report-analysis-details");
+            if (disclosure) disclosure.open = true;
+            screen.scrollTop += section.getBoundingClientRect().top - screen.getBoundingClientRect().top - 12;
+            section.querySelector("h2")?.focus({ preventScroll: true });
+          }
+        }
+      }
+      else if (intent === "choose-action") { book().view.actionChosen = true; persist(); render(); }
+      else if (intent === "night-content" || intent === "feeling") { book().externalRoute = intent === "feeling" ? "TOD-02" : "NIG-01"; go(book().externalRoute); }
+      else if (intent === "copy-share") {
+        const shareText = "HALORING\n我的健康报告\n睡眠与身体状态回顾";
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(shareText).then(() => { if (state.current === "TOD-09" && book().view.panel === "share") { const note = screen.querySelector(".report-share-message"); if (note) note.textContent = "文案已复制，粘贴后再决定是否发送。"; } }).catch(() => { const note = screen.querySelector(".report-share-message"); if (note) note.textContent = `未能自动复制，你可以手动复制：${shareText}`; });
+        else { const note = screen.querySelector(".report-share-message"); if (note) note.textContent = `你可以手动复制：${shareText}`; }
+      }
       else if (intent === "device") { book().externalRoute = active() ? "DEV-10" : "DEV-01"; go(book().externalRoute); }
       else if (intent === "health") { book().externalRoute = "HLT-00"; go("HLT-00"); }
       else if (intent === "retry") {
@@ -243,10 +274,21 @@
       const rows = Array.isArray(report.nights) ? report.nights.filter(item => object(item) && validDate(item.date) && item.date >= report.range.start && item.date <= report.range.end) : [];
       const sleep = rows.filter(item => Number.isFinite(item.sleepMinutes) && item.sleepMinutes > 0 && item.sleepMinutes <= 1440);
       const avg = sleep.length ? Math.round(sleep.reduce((sum, item) => sum + item.sleepMinutes, 0) / sleep.length) : null;
+      if (window.HALO_REPORT_DETAIL) return `${heading(book().view.panel === "share" ? "分享预览" : report.type === "first14" ? "首份14晚报告" : "月度健康回顾")}${window.HALO_REPORT_DETAIL.render({ report, esc, share: book().view.panel === "share", actionChosen: book().view.actionChosen === true })}`;
       return `${heading(report.type === "first14" ? "14 晚报告" : "月度回顾")}<article class="health-reports"><section class="reports-detail-cover"><span>我的健康回顾</span><h2>${esc(report.title)}</h2><p>${esc(rangeLabel(report.range))}</p><small>${esc(new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric" }).format(new Date(report.generatedAt)))}生成</small></section>${report.sourceChanged ? '<p class="reports-change-note">部分来源记录已变更。这份历史报告未重新计算。</p>' : ""}<section class="reports-overview"><h2>这段时间的记录</h2><div class="reports-metrics"><div><span>纳入记录</span><strong>${rows.length}<small> 晚</small></strong></div>${avg !== null ? `<div><span>平均睡眠</span><strong>${Math.floor(avg / 60)}<small> 小时 </small>${avg % 60}<small> 分</small></strong></div>` : ""}</div>${sleep.length ? `<p>平均睡眠来自 ${sleep.length} 晚可用记录。</p>` : '<p>这份报告没有可核对的睡眠时长，暂不汇总。</p>'}</section><section class="reports-detail-section"><h2>夜间记录</h2><p>回看具体日期，不用给每一晚打分。</p>${rows.map(item => `<div class="reports-sleep-row"><time>${esc(dateLabel(item.date))}</time><span>${Number.isFinite(item.sleepMinutes) && item.sleepMinutes > 0 && item.sleepMinutes <= 1440 ? `${Math.floor(item.sleepMinutes / 60)} 小时 ${Math.round(item.sleepMinutes % 60)} 分` : "时长未提供"}</span></div>`).join("")}</section><section class="reports-detail-section"><h2>接下来</h2><p>照常记录即可。想回看某一天，可以从健康数据里选择日期。</p><button class="reports-text-link" data-action="reports:health">查看健康数据 ›</button></section><p class="reports-footer">这是一份已保存的回顾，不随今天的连接状态变化。<br>用于日常健康管理，不替代医疗诊断。</p></article>`;
     }
-    function body() { return book().view.panel === "nights" ? nightDetails() : book().view.panel === "report" ? reportDetails() : home(); }
-    function afterRender() { if (state.current === "TOD-09") screen.scrollTop = Number(book().view.top) || 0; }
+    function body() { return book().view.panel === "nights" ? nightDetails() : ["report", "share"].includes(book().view.panel) ? reportDetails() : home(); }
+    function afterRender() {
+      if (state.current !== "TOD-09") return;
+      const saved = book().disclosures?.[book().view.id];
+      if (book().view.panel === "report" && object(saved)) {
+        for (const element of screen.querySelectorAll(".report-complete details")) {
+          const key = element.querySelector(":scope > summary")?.textContent.trim();
+          if (typeof saved[key] === "boolean") element.open = saved[key];
+        }
+      }
+      screen.scrollTop = Number(book().view.top) || 0;
+    }
     function reviewControls(item) {
       if (item.id !== "TOD-09") return "";
       return `<section class="review-controls"><p>REPORT REVIEW</p><h3>报告状态演示</h3><small>演示记录与当前记录隔离，不改健康数据、会员账本或设备。1.8秒仅为模拟生成时间；月报示例不定义正式生成门槛。</small><div class="review-control-group"><div>${[["current", "当前记录"], ["collecting", "9晚积累"], ["ready", "14晚齐备"], ["failed", "生成失败"], ["monthly", "月报已生成"]].map(([key, label]) => `<button data-action="reports:review:${key}" class="${demo ? book().scenario === key ? "active" : "" : key === "current" ? "active" : ""}">${label}</button>`).join("")}</div></div><div class="review-control-group"><strong>下一次模拟生成</strong><div><button data-action="reports:review:succeed-next" class="${demoOutcome === "success" ? "active" : ""}">成功</button><button data-action="reports:review:fail-next" class="${demoOutcome === "failed" ? "active" : ""}">失败</button></div></div></section>`;
@@ -258,6 +300,9 @@
     window.addEventListener("offline", () => { clearTimeout(timer); timer = null; if (state.current === "TOD-09") render(); });
     window.addEventListener("online", () => { storageBlocked = false; resume(); if (state.current === "TOD-09") render(); });
     screen.addEventListener("scroll", () => { if (state.current === "TOD-09") { capture(); history.replaceState({ ...history.state, ...historyFields("TOD-09") }, "", location.href); persist(); } }, { passive: true });
+    screen.addEventListener("toggle", event => {
+      if (state.current === "TOD-09" && event.target.matches(".report-complete details")) { capture(); persist(); }
+    }, true);
     return { body, handle, enter, back, backFromExternal, restore, historyFields, capture, afterRender, resume, reviewControls, openMonth };
   };
 })();

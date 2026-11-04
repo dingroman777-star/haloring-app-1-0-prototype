@@ -1,0 +1,545 @@
+/* Complete report views only. Keep the existing app chrome and inherited type. */
+:is(.report-complete, .report-share) {
+  --report-ink: #3e2b16;
+  --report-brown: #6d4119;
+  --report-muted: #745a3e;
+  --report-copper: #b2671b;
+  --report-ivory: #ffedd4;
+  --report-line: #eadbc7;
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  padding-bottom: 8px;
+  color: var(--report-ink);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+:is(.report-complete, .report-share) > * {
+  min-width: 0;
+  margin-block: 0;
+}
+
+:is(.report-complete, .report-share) .report-kicker {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--report-brown);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+:is(.report-complete, .report-share) .report-summary {
+  padding: 24px 20px;
+  border: 1px solid #e9d2b4;
+  border-radius: 22px;
+  background: var(--report-ivory);
+}
+
+:is(.report-complete, .report-share) .report-summary h2 {
+  margin: 8px 0 12px;
+  color: var(--report-ink);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -.4px;
+}
+
+:is(.report-complete, .report-share) .report-summary p {
+  margin: 0;
+  color: var(--report-brown);
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+:is(.report-complete, .report-share) .report-summary p + p {
+  margin-top: 8px;
+}
+
+:is(.report-complete, .report-share) .report-sample-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid #d5ad7d;
+  border-radius: 6px;
+  background: #fffaf2;
+  color: var(--report-brown);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+:is(.report-complete, .report-share) .report-cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e4c9a6;
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+:is(.report-complete, .report-share) .report-key-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+:is(.report-complete, .report-share) .report-key-facts > * {
+  min-width: 0;
+  padding: 18px 16px;
+  border: 1px solid var(--report-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+:is(.report-complete, .report-share) .report-key-facts label {
+  display: block;
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+:is(.report-complete, .report-share) .report-key-facts strong {
+  display: block;
+  margin: 8px 0 4px;
+  color: var(--report-brown);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:is(.report-complete, .report-share) .report-key-facts small,
+:is(.report-complete, .report-share) .report-compare small {
+  display: block;
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+:is(.report-complete, .report-share) .report-key-facts strong small {
+  display: inline;
+  margin-left: 3px;
+  font-weight: 400;
+}
+
+:is(.report-complete, .report-share) .report-block {
+  min-width: 0;
+}
+
+:is(.report-complete, .report-share) .report-block h2 {
+  margin: 0 0 12px;
+  color: var(--report-ink);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+:is(.report-complete, .report-share) .report-section-note {
+  margin: -4px 0 16px;
+  color: var(--report-muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+:is(.report-complete, .report-share) .report-weather-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+:is(.report-complete, .report-share) .report-weather-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 16px 4px 12px;
+  border: 1px solid var(--report-line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+}
+
+:is(.report-complete, .report-share) .report-weather-card .weather-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  max-width: 100%;
+  margin-bottom: 5px;
+  color: var(--report-copper);
+}
+
+:is(.report-complete, .report-share) .report-weather-card strong,
+:is(.report-complete, .report-share) .report-weather-card label {
+  margin: 0;
+  color: var(--report-brown);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+:is(.report-complete, .report-share) .report-weather-card small {
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.report-complete, .report-share) .report-weather-bar {
+  display: flex;
+  gap: 3px;
+  min-height: 9px;
+  margin: 16px 0 0;
+  border-radius: 5px;
+  background: #f5e9da;
+  overflow: hidden;
+}
+
+:is(.report-complete, .report-share) .report-weather-bar > span {
+  display: block;
+  flex-shrink: 1;
+  min-width: 0;
+  min-height: 9px;
+}
+
+:is(.report-complete, .report-share) .report-findings {
+  display: grid;
+  gap: 0;
+}
+
+:is(.report-complete, .report-share) .report-finding {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--report-line);
+}
+
+:is(.report-complete, .report-share) .report-finding:first-child {
+  padding-top: 4px;
+}
+
+:is(.report-complete, .report-share) .report-finding-number {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid #e3c4a0;
+  border-radius: 50%;
+  background: #fff3e2;
+  color: var(--report-brown);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+:is(.report-complete, .report-share) .report-finding h3 {
+  margin: 1px 0 6px;
+  color: var(--report-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+:is(.report-complete, .report-share) .report-finding p {
+  margin: 0 0 8px;
+  color: var(--report-ink);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+:is(.report-complete, .report-share) .report-finding small {
+  display: block;
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+:is(.report-complete, .report-share) .report-chart {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 12px 12px;
+  border: 1px solid var(--report-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+:is(.report-complete, .report-share) .report-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+:is(.report-complete, .report-share) .report-chart-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 8px;
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+:is(.report-complete, .report-share) .report-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+:is(.report-complete, .report-share) .report-compare > * {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--report-line);
+  border-radius: 12px;
+  background: #fffaf3;
+}
+
+:is(.report-complete, .report-share) .report-compare label {
+  display: block;
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+:is(.report-complete, .report-share) .report-compare strong {
+  display: block;
+  margin: 6px 0 3px;
+  color: var(--report-brown);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.report-complete, .report-share) .report-source-chip {
+  display: inline-block;
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 3px 7px;
+  border: 1px solid var(--report-line);
+  border-radius: 5px;
+  background: #fffaf3;
+  color: var(--report-muted);
+  font-size: 11px;
+  line-height: 1.7;
+  vertical-align: middle;
+}
+
+:is(.report-complete, .report-share) .report-feeling {
+  padding: 20px;
+  border-left: 3px solid #c58c52;
+  border-radius: 0 14px 14px 0;
+  background: #fff7ec;
+}
+
+:is(.report-complete, .report-share) .report-feeling blockquote {
+  margin: 0;
+  color: var(--report-ink);
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+:is(.report-complete, .report-share) .report-feeling cite {
+  display: block;
+  margin-top: 12px;
+  color: var(--report-muted);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 1.7;
+}
+
+:is(.report-complete, .report-share) .report-action {
+  padding: 22px 20px 16px;
+  border: 1px solid #e5c8a4;
+  border-radius: 20px;
+  background: var(--report-ivory);
+}
+
+:is(.report-complete, .report-share) .report-action h3 {
+  margin: 0 0 10px;
+  color: var(--report-ink);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+:is(.report-complete, .report-share) .report-action p {
+  margin: 0 0 18px;
+  color: var(--report-brown);
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+:is(.report-complete, .report-share) :is(.primary, .secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.65;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+}
+
+:is(.report-complete, .report-share) .primary {
+  border-color: var(--report-brown);
+  background: var(--report-brown);
+  color: #fff;
+}
+
+:is(.report-complete, .report-share) .secondary {
+  border-color: #cfac82;
+  background: #fff;
+  color: var(--report-brown);
+}
+
+:is(.report-complete, .report-share) :is(.report-action-link, .reports-text-link) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--report-brown);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: normal;
+  cursor: pointer;
+}
+
+:is(.report-complete, .report-share) .report-action-link {
+  margin-top: 6px;
+}
+
+:is(.report-complete, .report-share) .report-disclosure {
+  border-top: 1px solid var(--report-line);
+  border-bottom: 1px solid var(--report-line);
+}
+
+:is(.report-complete, .report-share) .report-disclosure summary {
+  min-height: 52px;
+  padding: 14px 0;
+  color: var(--report-brown);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.7;
+  cursor: pointer;
+}
+
+:is(.report-complete, .report-share) .report-disclosure summary::marker {
+  color: var(--report-brown);
+  font-size: 12px;
+}
+
+:is(.report-complete, .report-share) .report-disclosure[open] summary {
+  border-bottom: 1px solid var(--report-line);
+}
+
+:is(.report-complete, .report-share) .report-disclosure .reports-sleep-row {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 13px 0;
+  border-bottom-color: var(--report-line);
+  color: var(--report-ink);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+:is(.report-complete, .report-share) .report-disclosure .reports-sleep-row:last-child {
+  border-bottom: 0;
+}
+
+:is(.report-complete, .report-share) .report-disclosure .reports-sleep-row time {
+  color: var(--report-muted);
+}
+
+:is(.report-complete, .report-share) .report-data-note {
+  margin: 0;
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+:is(.report-complete, .report-share) .report-footer-actions {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.report-share .report-share-message {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #d8bb99;
+  border-radius: 12px;
+  background: #fff4e4;
+  color: var(--report-brown);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.report-share .report-share-message:empty {
+  display: none;
+}
+
+:is(.report-complete, .report-share) :is(button, a, summary):focus-visible {
+  outline: 3px solid var(--report-brown);
+  outline-offset: 3px;
+}
+
+@media (max-width: 350px) {
+  :is(.report-complete, .report-share) .report-summary,
+  :is(.report-complete, .report-share) .report-action {
+    padding-inline: 16px;
+  }
+
+  :is(.report-complete, .report-share) .report-key-facts > * {
+    padding: 16px 12px;
+  }
+
+  :is(.report-complete, .report-share) .report-key-facts strong {
+    font-size: 22px;
+  }
+
+  :is(.report-complete, .report-share) .report-weather-grid {
+    gap: 5px;
+  }
+
+  :is(.report-complete, .report-share) .report-weather-card {
+    padding-inline: 2px;
+  }
+
+  :is(.report-complete, .report-share) .report-compare {
+    gap: 8px;
+  }
+
+  :is(.report-complete, .report-share) .report-compare > * {
+    padding: 12px 10px;
+  }
+}
