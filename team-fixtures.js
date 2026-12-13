@@ -40,7 +40,11 @@
     }
     u.hash = LAUNCH_SCENES[selected][1]; return u.href;
   }
-  let scene = new URL(location.href).searchParams.get('scene');
+  const preview = new URL(location.href).searchParams;
+  const device = preview.get('device'), memory = preview.get('memory');
+  const weather = preview.get('weather') || 'normal';
+  let scene = preview.get('scene');
+  if (device === 'new' || device === 'phone') scene = 'member';
   if (!SCENES[scene]) scene = 'full';
   const MARKER = 'haloTeamFixtureV1';
   const stop = error => {
@@ -56,6 +60,21 @@
   const account = '13900000000', registration = at(240), recordScope = `${account}|${registration}`;
   const owner = {accountRef:account,ownerAccount:account,registrationId:registration,simulated:true};
   const wrap = row => ({...owner,...row});
+  function phoneHealthSample() {
+    const day = date(), end = at(), provider = 'apple';
+    const samples = [['sleep',440,'分钟'],['steps',5600,'步'],['heart',68,'次/分']];
+    const types = samples.map(([type]) => type);
+    return {version:1, accounts:{[account]:{
+      provider, enabled:true, requested:types, mockReadChoices:types, promptedAt:at(1), lastReadAt:end,
+      request:{owner:account, provider, status:'complete', outcome:'data', completedAt:end},
+      records:samples.map(([type,value,unit]) => ({
+        simulated:true, provider, source:'Apple 健康', type, value, unit,
+        sourceRecordId:`demo-${provider}-${type}-${day}`,
+        windowStart:type === 'steps' ? `${day}T00:00:00+08:00` : type === 'sleep' ? new Date(now - value*60000).toISOString() : end,
+        windowEnd:end
+      }))
+    }}};
+  }
   const tx = (id,title,amount,days,extra={}) => {const expiry=new Date(now-days*DAY);expiry.setUTCMonth(expiry.getUTCMonth()+24);return wrap({id,title,amount,offset:0,occurred_at:at(days),posted_at:at(days),expiresAt:expiry.toISOString(),detail:'团队演示记录',...extra});};
 
   function fixtures() {
@@ -76,14 +95,14 @@
       personalAccountScope:{version:1,activeOwner:account,activeKey:recordScope,accounts:{},quarantine:{},legacyHealthOwner:account},
       todayRhythmScope:{version:1,activeAccount:account,activeKey:recordScope,memberCreatedAtSnapshot:registration,registrations:{[account]:registration},accounts:{},quarantine:{}},
       haloAccountScope:{version:1,activeOwner:account,accounts:{}},
-      rhythmMode:'cycle',rhythmStatus:'recorded',rhythmSettingsSaved:true,rhythmSettingsConfirmedAt:at(35),
+      rhythmMode:'cycle',rhythmStatus:'ready',rhythmSettingsSaved:true,rhythmSettingsConfirmedAt:at(35),
       rhythmSettings:{startDate:date(18),cycleLength:'29',duration:'5'},
       rhythmCycleData:{version:1,accounts:{[account]:{initialized:true,draft:null,events:[18,47,76].map(days=>({id:`TEAM-CYCLE-${days}`,ownerAccount:account,startDate:date(days),endDate:date(days-4),status:'ended',revision:at(days-4),source:'user-record'}))}}},
-      rhythmRecords:Object.fromEntries([0,1,3,8,18,19,20,21,22].map((days,i)=>[date(days),{date:date(days),ownerAccount:account,recordScope,feeling:['还好','有点累','轻松'][i%3],note:['下班散步了二十分钟。','昨晚比平时晚睡。','今天想早点休息。'][i%3],savedAt:at(days),source:'user-record'}])),
+      rhythmRecords:Object.fromEntries([0,1,3,8,18,19,20,21,22].map((days,i)=>[date(days),{id:'TEAM-RHY-'+date(days),date:date(days),ownerAccount:account,recordScope,feeling:['有精神','睡得少','身体轻松'][i%3],note:['下班散步了二十分钟。','昨晚比平时晚睡。','今天想早点休息。'][i%3],savedAt:at(days),source:'user-record'}])),
       nightChoice:'scan',nightPlan:{mode:'custom',ids:['breath','scan'],recommendationId:''},playing:false,
       nightHistory:[1,2,4].map((days,i)=>({id:`TEAM-NIGHT-${i+1}`,ownerAccount:account,memberRegistrationId:registration,recordScope,
         title:i===1?'安静身体扫描':'呼吸与身体放松',contentId:i===1?'scan':'breath',status:'completed',stopReason:'completed',
-        startedAt:new Date(now-days*DAY-(i===1?12:20)*60000).toISOString(),endedAt:at(days),positionSeconds:i===1?720:1200,
+        startedAt:new Date(now-days*DAY-(i===1?12:20)*60000).toISOString(),endedAt:at(days),duration:i===1?12:20,positionSeconds:i===1?720:1200,
         tracks:i===1?[{id:'scan',title:'安静身体扫描',duration:12}]:[{id:'breath',title:'呼吸慢下来',duration:8},{id:'scan',title:'安静身体扫描',duration:12}],
         review:i===2?null:{saved:true,execution:'完成了',helpfulness:'有帮助',factors:[],note:'听完后更容易把注意力从工作上移开。',savedAt:at(days)},simulated:true})),
       conversations:[
@@ -112,7 +131,7 @@
       // Keep historical demo reports chronological at every hour, including late-night sessions.
       const sleepStart=Math.max(Date.parse(`${date(days)}T23:15:00+08:00`),Date.parse(end)+15*60000);
       const sleepEnd=sleepStart+428*60000;
-      const r=wrap({eventId:id,bookingId,booked:true,paid:true,paidAmount:price,paidAt:at(done?4:0),source:'app',refundStatus:'none',deletionStatus:'ready',
+      const r=wrap({eventId:id,bookingId,booked:true,paid:true,paidAmount:price,dueAmount:price,baseAmount:price,voucherDiscount:0,paidAt:at(done?4:0),source:'app',refundStatus:'none',deletionStatus:'ready',
         eventSnapshot:{id,title,date:`${date(days).slice(5).replace('-','月')}日 · 演示场次`,startsAt:start,place:'Halo 体验室',duration,category:id==='yoga-evening'?'瑜伽':'普拉提',price,host:done?'Lin':'Mia',seats:6,cancellationHours:24},
         mode:'ring',activityConsent:true,healthConsent:true,contactConsent:false,sessionStarted:done,sessionDone:done,reportStatus:done?'generated':'waiting',benefitStatus:'pending',
         ...(done?{sessionId,sessionAccountRef:account,sessionScope:{eventId:id,bookingId},startedAt:start,completedAt:end,
@@ -120,8 +139,8 @@
           completionSnapshot:{version:1,eventId:id,bookingId,sessionId,accountRef:account,completedAt:end,reportEligible:true,hardwareActive:true,captureReceiptId:`CAP-${id}`},
           beforeFeeling:'今天坐得有点久，想活动一下肩背。',beforeRecordScope:{eventId:id,bookingId},beforeSavedAt:start,beforeVersion:1,
           nextDayReport:{version:1,eventId:id,bookingId,sessionId,accountRef:account,completedAt:end,reportDate:date(days-1),sourceId:'TEAM-NEXT-DAY',generatedAt:new Date(sleepEnd+5*60000).toISOString(),simulated:true,status:'ready',
-            sleep:{minutes:428,quality:'complete',sourceId:'TEAM-SLEEP-NEXT',startAt:new Date(sleepStart).toISOString(),endAt:new Date(sleepEnd).toISOString()},bodyWeather:{label:'平衡日',date:date(days-1),sourceId:'TEAM-WEATHER-NEXT'},baseline:{ready:true,sourceId:'TEAM-SLEEP-BASELINE',sleepMinutes:415}},
-          teamMeasurements:{simulated:true,heart:[68,74,70,76,71,68],breath:[16,16,15,14,15,14]}
+            sleep:{minutes:428,quality:'complete',sourceId:'TEAM-SLEEP-NEXT',startAt:new Date(sleepStart).toISOString(),endAt:new Date(sleepEnd).toISOString()},bodyWeather:{label:'状态平稳',date:date(days-1),sourceId:'TEAM-WEATHER-NEXT'},baseline:{ready:true,sourceId:'TEAM-SLEEP-BASELINE',sleepMinutes:415}},
+          teamMeasurements:{simulated:true,heart:[68,74,70,76,71,68]}
         }:{} )});
       app.studioRecords[id]=r;
     }
@@ -147,7 +166,7 @@
     let running=0;for(const row of commerce.pointsTransactions){running+=row.amount;row.balanceAfter=running;}
     commerce.studioAwards=[wrap({version:1,eventId:'yoga-evening',bookingId:studio.bookingId,transactionId:rewardId,occurred_at:studio.completedAt,posted_at:at(2),points:100,growth:40,offset:0,available:100})];
     commerce.teamPointsExpiry={simulated:true,remaining:commerce.pointsBalance,earliestAt:commerce.pointsTransactions[0].expiresAt};
-    for(const [id,productId,title,skuId,specification,price,pointsUsed,days] of [['TEAM-ORDER-RING','ring','HALORING 智能戒指','ring-white-8','瓷白 · 8 号',2999,1200,10],['TEAM-ORDER-MASK','mask','夜间舒缓眼罩','mask-grey-standard','柔雾灰 · 标准款',399,120,6]]) {
+    for(const [id,productId,title,skuId,specification,price,pointsUsed,days] of [['TEAM-ORDER-RING','ring','HALORING 智能戒指','ring-white-8','瓷白 · 8 号',2990,1200,10],['TEAM-ORDER-MASK','mask','夜间舒缓眼罩','mask-grey-standard','柔雾灰 · 标准款',399,120,6]]) {
       commerce.orders.push(wrap({id,productId,title,specification,quantity:1,subtotal:price,coupon:0,pointsAmount:pointsUsed/100,pointsUsed,payable:price-pointsUsed/100,
         lines:[{productId,skuId,title,specification,quantity:1,price,unitPrice:price,subtotal:price}],address:`${address.name} · ${address.phone} · ${address.detail}`,addressSnapshot:address,
         shippingAmount:0,deliverySnapshot:{status:'ready',feeCents:0,shipping:'演示配送记录',simulated:true},attribution:'direct',attributionReason:'Halo Select 直接进入',paymentMethod:'全款支付',checkoutOrigin:'buy-now',status:'paid',paymentResult:'success',createdAt:at(days+1),paidAt:at(days),pointsApplied:true}));
@@ -186,7 +205,50 @@
       commerce.pointsBalance=0;commerce.pendingPointsCorrection=1200;commerce.pointsMode='pending';
     }
     const records=[1,3,5].map((days,i)=>({id:`TEAM-RECORD-${i}`,label:['还好','有点累','有精神'][i],labels:[['还好','有点累','有精神'][i]],note:['今天午后散步了。','昨晚睡得晚，今天早点休息。','早上精神不错。'][i],ownerAccount:account,recordScope,date:date(days),createdAt:at(days),occurredAt:at(days),source:'user-record',simulated:true}));
-    return {app,commerce,hardware,records};
+    const sleepHistory = [];
+    if (scene === 'full' || scene === 'member') {
+      // No check-in yet today: the home callback should have a real unanswered example.
+      delete app.rhythmRecords[date()];
+      const states = {normal:'balance', slow:'slow', rest:'restore', active:'active', short:'slow', tense:'slow'};
+      app.bodyWeather = Object.hasOwn(states,weather) ? states[weather] : 'balance';
+      if (scene === 'member') {
+        app.deviceLastSyncedAt = '';
+        app.toggles.haloBody = false;
+        if (device === 'phone') app.systemHealth = phoneHealthSample();
+      } else if (device === 'offline') {
+        app.deviceStatus = 'disconnected'; // Keep the binding and last successful sync.
+      } else if (device === 'pending') {
+        app.dataLifecycle = 'none';
+        app.deviceLastSyncedAt = '';
+      } else if (device === 'limited') {
+        app.dataLifecycle = 'limited';
+      }
+      if (scene === 'member' || memory === 'none') {
+        records.length = 0;
+        Object.assign(app, {
+          haloFeelingRecords:[], haloMemories:[], conversations:[], haloJourneyStore:{version:1,accounts:{}},
+          rhythmRecords:{}, rhythmMode:'record-only', rhythmStatus:'empty', rhythmSettingsSaved:false,
+          rhythmSettingsConfirmedAt:'', rhythmSettings:{startDate:'',cycleLength:'29',duration:'5'},
+          rhythmCycleData:{version:1,accounts:{}}
+        });
+      } else if (memory === 'sleep') {
+        records.shift();
+        delete app.rhythmRecords[date(1)];
+        app.haloFeelingRecords = app.haloFeelingRecords.filter(row => row.occurredAt !== at(1));
+        if (weather === 'normal' && app.dataLifecycle === 'interpretable') {
+          // Prior seven nights only. These 2,534 minutes average 362, excluding last night's 402.
+          [353,371,360,367,356,362,365].forEach((minutes,i) => {
+            const night = nights[nights.length - 7 + i];
+            night.sleepMinutes = minutes;
+            sleepHistory.push({date:night.date, minutes, ownerAccount:account, recordScope, simulated:true});
+          });
+        }
+      } else {
+        const afternoon = new Date(date(1)+'T15:40:00+08:00').toISOString();
+        Object.assign(records[0], {label:'有点累', labels:['有点累'], note:'', original:'', createdAt:afternoon, occurredAt:afternoon});
+      }
+    }
+    return {app,commerce,hardware,records,sleepHistory};
   }
   try {
     const previous=JSON.parse(localStorage.getItem(MARKER)||'null');
@@ -194,14 +256,16 @@
     else {
       // A partially seeded partition is never silently re-initialized over edits.
       if(localStorage.getItem('haloV5AppProgress')) throw new Error('这轮记录已存在，请从团队演示台开启新场景。');
+      let sleepHistory = [];
       if(scene!=='fresh'){
         const f=fixtures();
+        sleepHistory = f.sleepHistory;
         localStorage.setItem('membershipHardwareState',f.hardware);
         localStorage.setItem('haloSubjectiveRecords',JSON.stringify(f.records));
         localStorage.setItem('haloV5CommercialProgress',JSON.stringify(f.commerce));
         localStorage.setItem('haloV5AppProgress',JSON.stringify(f.app));
       }
-      localStorage.setItem(MARKER,JSON.stringify({version:1,scene,seededAt:at(),simulated:true}));
+      localStorage.setItem(MARKER,JSON.stringify({version:1,scene,seededAt:at(),simulated:true,sleepHistory}));
     }
   } catch(error){return stop(error);}
   // Restore a previous demo's role as well as its fixture without reseeding it.
@@ -218,7 +282,8 @@
     if (marker.partnerCase !== partnerCase || marker.launchScene !== selectedScene)
       localStorage.setItem(MARKER, JSON.stringify({...marker, partnerCase, launchScene:selectedScene}));
   } catch(error) { return stop(error); }
-  window.HALO_TEAM_DEMO={scene,scenes:LAUNCH_SCENES,selectedScene,createSceneURL,simulated:true};
+  window.HALO_TEAM_DEMO={scene,scenes:LAUNCH_SCENES,selectedScene,createSceneURL,simulated:true,
+    sleepHistory:Array.isArray(marker.sleepHistory) ? marker.sleepHistory : []};
   document.addEventListener('DOMContentLoaded',()=>{
     const stage=document.querySelector('.stage');
     const panel=document.createElement('section');panel.className='team-demo-panel';panel.setAttribute('aria-label','团队演示台（非 App 界面）');

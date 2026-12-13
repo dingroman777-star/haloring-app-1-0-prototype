@@ -121,7 +121,7 @@
         }
       });
       settling = false;
-      if ((changed || currentError()) && ["STU-12", "STU-15", "STU-08"].includes(state.current)) render();
+      if ((changed || currentError()) && ["STU-12", "STU-15", "STU-08", "NIG-00"].includes(state.current)) render();
     }
     function navigate(target) {
       if (!sync()) { render(); return; }

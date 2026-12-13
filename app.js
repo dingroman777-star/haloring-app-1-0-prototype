@@ -1,6 +1,7 @@
 (function () {
   if (new URLSearchParams(location.search).has("demo") && !window.HaloDemoSessionReady) throw new Error("独立演示尚未加载，请重新加载页面；旧记录未改变。");
   const pages = window.HALO_V5_PAGES || [];
+  const TAB_ROOTS = ["TOD-01", "NIG-00", "HAL-01", "SEL-01", "MY-01"];
   const groups = ["全部", "首次使用", "设备", "今日", "健康数据", "夜间", "Halo AI", "节律", "我的", "会员与积分", "Halo Select", "渠道经营", "商学院", "Halo Studio"];
   const MEMBERSHIP_STATE_KEY = "membershipHardwareState";
   const SUBJECTIVE_RECORDS_KEY = "haloSubjectiveRecords";
@@ -719,21 +720,7 @@
       ],
     },
   };
-  const DAILY_INSPIRATION = {
-    keyword: "留白",
-    message: "今天给自己留十分钟，不安排事情，也不急着做决定。",
-    action: "把一件不着急的事放到明天。",
-    color: "鼠尾草绿",
-    outfitColor: "大吉 · 黄 / 棕 / 咖 / 卡其",
-    outfits: [
-      { level: "大吉", colors: "黄色、棕色、咖色、卡其色", meaning: "温暖的大地色，文化寓意是得到支持、心情轻松、做事顺意。", swatches: ["#d6b84c", "#8a6548", "#5f4638", "#b69b72"] },
-      { level: "中吉", colors: "红色、粉红色", meaning: "明快的红粉色，文化寓意是更容易靠近彼此、展开交流与合作。", swatches: ["#b95f59", "#d99a9e"] },
-      { level: "小吉", colors: "黑色、深蓝色、深灰色", meaning: "沉稳的深色，文化寓意是专注投入、稳步推进，也适合把事情收好尾。", swatches: ["#282725", "#34465f", "#5c5e61"] },
-    ],
-    outfitQuestion: "今天的大地色旺运穿衣怎么搭？",
-    outfitReply: "今天可以用黄色、棕色、咖色或卡其色做主色：比如卡其外套配米白内搭，或用咖色包和鞋做小面积呼应。把它当作文化穿搭灵感就好，优先穿你已有、舒服，也符合今天场合的衣服。",
-    number: "6",
-  };
+  const DAILY_INSPIRATION = window.HaloInspiration.daily;
   const NIGHT_COPY = {
     title: "今晚早点把忙碌停下来",
     detailIntro: "跟着声音把注意力放回身体，一段一段放松下来。",
@@ -797,6 +784,10 @@
     const { variants, ...defaults } = config;
     const result = rotatingCopy(`body-weather:${state.bodyWeather}`, defaults, variants);
     const visual = window.HaloBodyWeatherVisuals.get(state.bodyWeather, copyVariantIndex(`body-weather:${state.bodyWeather}`, 2));
+    const day = r17Day();
+    if(day && window.R20?.api.core?.tired())return {...result,label:day.name,homeTitle:"今天觉得累，就先做最要紧的事。",homeBody:"今晚早一点收尾，困了就睡。",detailSummary:"今晚早一点收尾，困了就睡。",why:day.why,actionTitle:"今天做减法",actionBody:"不着急的事先放放，午后留十分钟歇一歇。",nightTitle:"今晚早一点收尾，困了就睡。",nightBody:"把没做完的事写下来，明天再接着做。",shareLine:day.name};
+    if (day) return { ...result, label: day.name, homeTitle: day.day, homeBody: day.night, detailSummary: day.night,
+      why: day.why, actionTitle: day.day, actionBody: day.planDay, nightTitle: day.night, nightBody: day.planNight, shareLine: day.day };
     return visual ? { ...result, label: visual.label, homeTitle: visual.copy, homeBody: "", detailSummary: visual.copy, shareLine: visual.copy, copyVariant: visual.copyVariant } : result;
   }
   // Shared demo observations: raw readings remain available before personal comparisons.
@@ -809,7 +800,7 @@
       "TOD-06": [["夜间 HRV 估算", "42 ms", "暂不与个人范围比较"], ["夜间静息心率", "58 bpm", "最近一晚记录"]],
       "TOD-07": [["步数", "4,862", "截至最近一次同步"], ["活动消耗", "284 千卡", "已同步记录"]],
       "HLT-01": [["最近心率", "72 bpm", "08:38 · 已同步片段"]],
-      "HLT-02": [["夜间平均", "15.2 次/分", "最近一晚记录"]],
+      "HLT-02": [],
       "HLT-05": [["夜间平均", "98%", "最近一晚有效片段"]],
       "HLT-06": [],
     };
@@ -883,6 +874,7 @@
       oldRecords = localStorage.getItem(SUBJECTIVE_RECORDS_KEY);
       if (records !== undefined) {
         mergedRecords = todayRhythmStorage?.mergeRecords(records) || { all: records, active: records };
+        snapshot.subjectiveMarkers = [...new Set(mergedRecords.active.flatMap(r=>r.labels || [r.label]))];
         localStorage.setItem(SUBJECTIVE_RECORDS_KEY, JSON.stringify(mergedRecords.all));
       }
       const latest = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY) || "{}");
@@ -909,7 +901,6 @@
     state.haloFeelingRecords = Array.isArray(state.haloFeelingRecords) ? state.haloFeelingRecords : [];
     state.haloQuietHours = { start: "23:30", end: "08:00", ...(state.haloQuietHours || {}) };
     state.haloPreferences = { tone: state.haloPreferences?.tone === "gentle" ? "gentle" : "direct", length: state.haloPreferences?.length === "detailed" ? "detailed" : "short" };
-    state.haloQuota = state.haloQuota?.day === experienceDay() ? state.haloQuota : { day: experienceDay(), used: 0 };
     state.conversations = Array.isArray(state.conversations) ? state.conversations : [];
     state.chat = Array.isArray(state.chat) ? state.chat : [];
     if (!state.conversations.length && state.chat.length) state.conversations.push({ id: state.activeConversationId || `hc-${Date.now()}`, title: state.chat.find((m) => m.role === "user")?.text.slice(0, 30) || "当前对话", status: "active", messages: state.chat, updatedAt: new Date().toISOString() });
@@ -982,6 +973,7 @@
   function studioCanReport(record = studioRecord(), id = state.selectedStudioEventId) { return studioReport.canReport(record, id); }
   function experienceRouteGuard(id) {
     if (!id.startsWith("STU-")) return id;
+    if (id === "STU-21") return id; // Online video does not depend on event booking or hardware.
     if (id === "STU-01") return id;
     if (id === "STU-02") return studioCodeLookup?.receipt()?.eventId === state.selectedStudioEventId ? id : "STU-01";
     if (id === "STU-10") return id; // Exact-booking empty/error states are rendered by preparation itself.
@@ -1027,9 +1019,8 @@
     if (key === "wake") { state.wakeDraft.enabled = !state.wakeDraft.enabled; state.wakeSaved = false; return true; }
     return false;
   }
-  function ensureHaloQuota() { if (state.haloQuota.day !== experienceDay()) state.haloQuota = { day: experienceDay(), used: 0 }; return state.haloQuota; }
   function cloneHaloSource(source) {
-    if (!source || !["body", "feeling", "rhythm", "correction", "inspiration"].includes(source.kind)) return null;
+    if (!source || !["body", "feeling", "rhythm", "correction", "inspiration", "reference"].includes(source.kind)) return null;
     return { ...source, kind: source.kind, label: String(source.label || "参考来源"), text: String(source.text || "") };
   }
   function rhythmVisibleRecord(date = state.selectedRhythmDate) {
@@ -1045,9 +1036,23 @@
     const owner = record?.ownerAccount || record?.accountRef || state.haloFeelingEditor?.ownerAccount || state.dataPrivacy?.ownerAccount || state.authPhone;
     return Boolean(record && owner === state.authPhone && state.signedIn && state.authVerified);
   }
+  function haloFeelingTimeline() {
+    if (todayHealthRestricted()) return [];
+    // Historical Halo-only records stay readable. New entries use the same IDs and
+    // source as Today; a change or deletion cannot revive an old mirrored copy.
+    const records = new Map((state.haloFeelingRecords || []).filter(feelingRecordVisible).map(r=>[r.id,r]));
+    for (const r of state.subjectiveRecords || []) {
+      if (!feelingRecordVisible(r) || r.category === "rhythm" || r.reportMonth || r.source !== "user-record") continue;
+      const text = [(r.labels || [r.label]).join("、"), r.original].filter(Boolean).join(" · ");
+      records.set(r.id,{...r,text});
+    }
+    return [...records.values()].sort((a,b)=>(Date.parse(a.occurredAt)||0)-(Date.parse(b.occurredAt)||0));
+  }
   function currentHaloSource() {
     const source = cloneHaloSource(state.haloSource);
-    if (source?.kind === "feeling" && (source.ownerAccount && source.ownerAccount !== state.authPhone || !state.haloFeelingRecords.some(r => r.id === source.recordId && r.text === source.text && feelingRecordVisible(r)))) return null;
+    if (source?.ownerAccount && source.ownerAccount !== state.authPhone) return null;
+    if (source?.health && (!state.toggles.haloBody || todayHealthRestricted())) return null;
+    if (source?.kind === "feeling" && !haloFeelingTimeline().some(r=>r.id===source.recordId && r.text===source.text)) return null;
     const correction = activeWeatherCorrection();
     // An old body snapshot stays in history; it must not silently become today's health context.
     if (source?.kind === "body" && (!hasBodyContext() || source.date !== experienceDay())) return null;
@@ -1070,7 +1075,7 @@
     const capturedAt = new Date().toISOString();
     if (kind === "body") return hasBodyContext() ? { kind, label: "今天的身体状态", text: currentBodyWeather().homeTitle, date: experienceDay(), capturedAt } : null;
     if (kind === "feeling") {
-      const record = state.haloFeelingRecords.filter(feelingRecordVisible).at(-1);
+      const record = haloFeelingTimeline().at(-1);
       return record ? { kind, label: "用户记录", text: record.text, recordId: record.id, occurredAt: record.occurredAt, capturedAt, ownerAccount: state.authPhone } : null;
     }
     if (kind === "correction") { const correction = activeWeatherCorrection(); return correction ? { kind, label: "用户反馈 · 对今天解释的纠正", text: [correction.reasonLabel, correction.note].filter(Boolean).join(" · "), correctionId: correction.id, interpretationId: correction.interpretationId, date: correction.date, capturedAt: correction.savedAt } : null; }
@@ -1194,19 +1199,6 @@
   function generalSettingsPage() {
     const systemReduced = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
     return `<div class="gs-page"><header class="gs-header"><button type="button" data-action="go:MY-01" aria-label="返回我的">‹</button><h1>通用设置</h1><span aria-hidden="true"></span></header><section class="gs-section" aria-labelledby="gs-common-title"><h2 id="gs-common-title">常用</h2><div class="gs-list"><div class="gs-row gs-toggle"><span class="gs-row-copy"><strong id="gs-motion-label">降低动态效果</strong><small id="gs-motion-note">减少呼吸动画和页面转场</small></span><button type="button" class="gs-switch" role="switch" aria-checked="${Boolean(state.toggles.reduceMotion)}" aria-labelledby="gs-motion-label" aria-describedby="gs-motion-note gs-system-motion" data-action="general:motion/toggle"><span aria-hidden="true"></span></button></div><button type="button" class="gs-row" data-action="general:widget"><span class="gs-row-copy"><strong>桌面小组件</strong><small>查看显示内容与隐私范围</small></span><em class="gs-value">预览</em><i aria-hidden="true">›</i></button><button type="button" class="gs-row" data-action="general:preferences/open"><span class="gs-row-copy"><strong>Halo 表达偏好</strong><small>${esc(generalPreferenceSummary())}</small></span><i aria-hidden="true">›</i></button></div><p class="gs-note" id="gs-system-motion">${systemReduced ? "系统已开启减少动画。即使关闭此开关，仍会遵循系统设置。" : "也会遵循系统的减少动画设置。"}</p>${generalMotionFeedback ? `<p class="gs-feedback" data-error="${generalMotionFeedback.startsWith("这次没能保存")}" role="status">${esc(generalMotionFeedback)}</p>` : ""}</section><section class="gs-section" aria-labelledby="gs-display-title"><h2 id="gs-display-title">显示信息</h2><div class="gs-list"><div class="gs-row gs-row-static"><span class="gs-row-copy"><strong>语言</strong></span><em class="gs-value">简体中文</em></div><div class="gs-row gs-row-static"><span class="gs-row-copy"><strong>单位</strong></span><em class="gs-value">公制 · 摄氏度</em></div></div><p class="gs-note">当前版本固定使用以上语言和单位，暂不支持切换。</p></section></div>`;
-  }
-  function appendHaloReply(text, reply, options = {}) {
-    if (["paused", "archived"].includes(state.conversationStatus)) return flash("先继续这段对话，再发送消息");
-    const safety = /不想活|自杀|伤害自己|伤害别人|轻生|结束生命|胸痛|喘不过气|呼吸困难/.test(text) || Boolean(state.chat.at(-1)?.safety);
-    const quota = ensureHaloQuota();
-    if (!isHardwareActive() && quota.used >= 10 && !safety) return flash("今天的 10 条消息已用完，明日北京时间 00:00 恢复");
-    if (!isHardwareActive() && !safety) quota.used += 1;
-    const detail = state.haloPreferences.length === "detailed" ? `${reply} 如果这个方向不适合，可以告诉我你最在意的部分，我们再一起调整。` : reply;
-    const response = safety ? "听起来你现在很难受。先暂停普通建议，眼前的安全更重要。" : state.haloPreferences.tone === "gentle" ? `我们可以慢慢来。${detail}` : detail;
-    const action = !safety && /放松|呼吸|睡前|停下来|睡不着|安静一会|安静一下/.test(text) ? { route: "NIG-01", label: "去选一段放松内容" } : null;
-    state.chat.push({ role: "user", text, source: currentHaloSource() }, { role: "halo", text: response, safety, ...(action ? { action } : {}) });
-    if (!options.preserveDraft) state.haloDraft = "";
-    state.haloToolsOpen = false; saveHaloConversation(); render(); revealLatestHaloMessage();
   }
   function ownsNightSession(entry) { return window.HaloPersonalScope.ownsNight(state, entry); }
   function currentNightSession() { const records = state.nightHistory.filter(ownsNightSession); return records.find((entry) => entry.id === state.selectedNightSessionId) || records[0] || null; }
@@ -1477,7 +1469,7 @@
       const transient=new Set(["lastVisitedRoute","navigationHistory","pageViews","tabStacks","activeTab"]);
       return [...new Set([...persistedAppKeys,"toggles",...Object.keys(saved)])].some(key=>!transient.has(key)&&JSON.stringify(saved[key])!==JSON.stringify(state[key])) ? "设置已在其他页面更新。请刷新后继续，最新内容会保留。" : "";
     }});
-  haloFeelingEditor = window.createHaloFeeling({state,screen,modalRoot,esc,go,write:writeNotificationProgress,closeModal,track:trackPrototypeEvent,
+  haloFeelingEditor = window.createHaloFeeling({state,screen,modalRoot,esc,go,write:writePrivacyProgress,records:haloFeelingTimeline,closeModal,track:trackPrototypeEvent,
     checkSaved: () => {
       let saved; try { saved=JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); } catch { return "暂时无法读取本机设置，请重试。"; }
       if (!saved || typeof saved!=="object" || Array.isArray(saved)) return "暂时无法读取本机设置，请重试。";
@@ -1493,7 +1485,7 @@
       const transient=new Set(["lastVisitedRoute","navigationHistory","pageViews","tabStacks","activeTab"]);
       return [...new Set([...persistedAppKeys,"toggles",...Object.keys(saved)])].some(key=>!transient.has(key)&&JSON.stringify(saved[key])!==JSON.stringify(state[key])) ? "计划记录已在其他页面更新。请刷新后继续，最新内容会保留。" : "";
     }});
-  haloPrivacyControls = window.createHaloPrivacyPage({state,screen,modalRoot,esc,go,write:writeNotificationProgress,closeModal,track:trackPrototypeEvent,source:currentHaloSource,newBody:()=>createHaloSource("body"),available:()=>window.HaloPersonalScope.bodyOwner(state)===state.authPhone&&isHardwareActive()&&state.dataLifecycle==="interpretable",
+  haloPrivacyControls = window.createHaloPrivacyPage({state,screen,modalRoot,esc,go,write:writePrivacyProgress,closeModal,track:trackPrototypeEvent,source:currentHaloSource,newBody:()=>createHaloSource("body"),available:()=>window.HaloPersonalScope.bodyOwner(state)===state.authPhone&&isHardwareActive()&&state.dataLifecycle==="interpretable",
     checkSaved: () => {
       let saved; try { saved=JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); } catch { return "暂时无法读取本机设置与记录，请重试。"; }
       if (!saved || typeof saved!=="object" || Array.isArray(saved)) return "暂时无法读取本机设置与记录，请重试。";
@@ -1566,13 +1558,13 @@
   const studioPreparation = window.createHaloStudioPreparation({ state, events: STUDIO_EVENTS, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], payment: studioPayment, reservation: studioReservation, go, render, persist: persistAppProgress, write: writeStudioPreparation, track: trackPrototypeEvent, esc, icon: studioHomeIcon, screen, modalRoot, closeModal, flash });
   const studioFeeling = window.createHaloStudioFeeling({ state, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], preparation: studioPreparation, go, render, write: writeStudioPreparation, readStored: () => { try { return { ok: true, records: JSON.parse(localStorage.getItem(APP_PROGRESS_KEY))?.studioRecords || {} }; } catch { return { ok: false }; } }, track: trackPrototypeEvent, esc, icon: studioHomeIcon, screen, modalRoot, closeModal, flash });
   const studioPreflight = window.createHaloStudioPreflight({ state, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], preparation: studioPreparation, feeling: studioFeeling, deviceBlock: () => deviceOperationUnavailable("studio"), go, render, write: writeStudioPreparation, readStored: () => { try { const progress = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); return { ok: Boolean(progress && progress.studioRecords && typeof progress.studioRecords === "object"), progress, hardware: localStorage.getItem("membershipHardwareState") }; } catch { return { ok: false }; } }, track: trackPrototypeEvent, esc, icon: studioHomeIcon, screen, modalRoot, closeModal });
-  const studioSession = window.createHaloStudioSession({ state, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], preparation: studioPreparation, sessionValid: studioSessionIdentityValid, deviceBlock: () => deviceOperationUnavailable("studio"), readStored: () => { try { const progress = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); return { ok: Boolean(progress && progress.studioRecords && typeof progress.studioRecords === "object"), progress, hardware: localStorage.getItem("membershipHardwareState") }; } catch { return { ok: false }; } }, write: writeStudioPreparation, go, render, track: trackPrototypeEvent, esc, icon: studioHomeIcon, screen, modalRoot, closeModal, flash });
-  const studioReport = window.createHaloStudioReport({ state, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], eligible: studioSession.reportEligible, readStored: () => { try { const progress = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); return { ok: Boolean(progress && progress.studioRecords && typeof progress.studioRecords === "object"), progress }; } catch { return { ok: false }; } }, write: writeStudioPreparation, go, render, track: trackPrototypeEvent, esc, icon: studioHomeIcon, screen, flash });
-  const studioPostReport = window.createHaloStudioPostReport({ state, report: studioReport, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], feeling: studioFeeling, go, render, esc, icon: studioHomeIcon, screen, modalRoot, closeModal, flash });
-  const studioNextDay = window.createHaloStudioNextDay({ state, report: studioReport, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], go, render, esc, icon: studioHomeIcon, screen, flash });
+  const studioSession = window.createHaloStudioSession({ state, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], preparation: studioPreparation, sessionValid: studioSessionIdentityValid, deviceBlock: () => deviceOperationUnavailable("studio"), readStored: () => { try { const progress = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); return { ok: Boolean(progress && progress.studioRecords && typeof progress.studioRecords === "object"), progress, hardware: localStorage.getItem("membershipHardwareState") }; } catch { return { ok: false }; } }, write: writeStudioPreparation, go: goFromStudio, render, track: trackPrototypeEvent, esc, icon: studioHomeIcon, screen, modalRoot, closeModal, flash });
+  const studioReport = window.createHaloStudioReport({ state, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], eligible: studioSession.reportEligible, readStored: () => { try { const progress = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); return { ok: Boolean(progress && progress.studioRecords && typeof progress.studioRecords === "object"), progress }; } catch { return { ok: false }; } }, write: writeStudioPreparation, go: goFromStudio, render, track: trackPrototypeEvent, esc, icon: studioHomeIcon, screen, flash });
+  const studioPostReport = window.createHaloStudioPostReport({ state, report: studioReport, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], feeling: studioFeeling, go: goFromStudio, render, esc, icon: studioHomeIcon, screen, modalRoot, closeModal, flash });
+  const studioNextDay = window.createHaloStudioNextDay({ state, report: studioReport, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id], go: goFromStudio, render, esc, icon: studioHomeIcon, screen, flash });
   studioCodeLookup = window.createHaloStudioCode({ state, events: STUDIO_EVENTS,
     read: () => { try { return { progress: JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)) }; } catch { return {}; } },
-    select: id => { state.selectedStudioEventId = id; }, go, render, esc, icon: studioHomeIcon, screen });
+    select: id => { state.selectedStudioEventId = id; }, go: goFromStudio, render, esc, icon: studioHomeIcon, screen });
   studioInstitution = window.createHaloStudioConfirm({ state, events: STUDIO_EVENTS, lookup: () => studioCodeLookup.receipt(), media: id => STUDIO_HOME_MEDIA[id],
     read: () => { try { const raw = localStorage.getItem(APP_PROGRESS_KEY); return { raw, progress: JSON.parse(raw) }; } catch { return {}; } },
     commit: (raw, updates) => { try { const p = JSON.parse(raw); if (!p || localStorage.getItem(APP_PROGRESS_KEY) !== raw) return false; localStorage.setItem(APP_PROGRESS_KEY, JSON.stringify({ ...p, ...updates })); return true; } catch { return false; } },
@@ -1591,7 +1583,7 @@
     }, go, render, esc, icon: studioHomeIcon, screen });
   studioHistory = window.createHaloStudioHistory({ state, events: STUDIO_EVENTS, status: studioHomeRecordState,
     read: () => { try { return { progress: JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)) }; } catch { return {}; } },
-    select: id => { state.selectedStudioEventId = id; state.selectedStudioHistoryId = id; syncStudioAliases(); }, go, render, esc, icon: studioHomeIcon });
+    select: id => { state.selectedStudioEventId = id; state.selectedStudioHistoryId = id; syncStudioAliases(); }, go: goFromStudio, render, esc, icon: studioHomeIcon });
   studioContact = window.createHaloStudioContact({ state, events: STUDIO_EVENTS, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id],
     read: () => { try { const progress = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); return { ok: Boolean(progress), progress }; } catch { return { ok: false }; } },
     write: (id, changes, before, field) => {
@@ -1604,7 +1596,7 @@
         localStorage.setItem(APP_PROGRESS_KEY, JSON.stringify({ ...progress, studioRecords: { ...progress.studioRecords, [id]: next } }));
         state.studioRecords[id] = next; state.toggles.studioContact = next.contactConsent === true; state.toggles.studioMarketing = next.marketingConsent === true; return true;
       } catch { return false; }
-    }, render, go, esc, icon: studioHomeIcon });
+    }, render, go: goFromStudio, esc, icon: studioHomeIcon });
   studioBenefit = window.createHaloStudioBenefit({ state, event: selectedStudioEvent, media: id => STUDIO_HOME_MEDIA[id],
     read: () => { try { const progress = JSON.parse(localStorage.getItem(APP_PROGRESS_KEY)); return { ok: Boolean(progress), progress }; } catch { return { ok: false }; } },
     write: (id, changes) => {
@@ -1623,6 +1615,9 @@
   function esc(value) {
     return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   }
+  const studioCourses = window.createHaloStudioCourses({ screen, esc, current: () => state.current, go, render, flash,
+    scope: () => state.signedIn && state.authVerified && state.authPhone
+      ? state.personalAccountScope?.activeKey || `${state.authPhone}|${state.memberCreatedAt || ""}` : "" });
   function filteredPages() {
     return pages.filter((item) => {
       if (item.id === "TOD-04") return false;
@@ -1652,11 +1647,11 @@
   }
   function tabForRoute(id) {
     const prefix = String(id).split("-")[0];
-    if (["TOD", "HLT"].includes(prefix)) return "TOD-01";
-    if (prefix === "NIG") return "NIG-01";
+    if (["TOD", "HLT", "RHY"].includes(prefix)) return "TOD-01";
+    if (["NIG", "STU"].includes(prefix)) return "NIG-00";
     if (prefix === "HAL") return "HAL-01";
-    if (prefix === "RHY") return "RHY-01";
-    if (["MY", "ACC", "SET", "HELP", "DEV", "STU", "MEM", "PTS", "REF", "SEL", "CHN", "AGT", "ACA"].includes(prefix)) return "MY-01";
+    if (prefix === "SEL") return "SEL-01";
+    if (["MY", "ACC", "SET", "HELP", "DEV", "MEM", "PTS", "REF", "CHN", "AGT", "ACA"].includes(prefix)) return "MY-01";
     return "";
   }
   function capturePageView() {
@@ -1673,6 +1668,7 @@
       top: (id === "RHY-03" ? screen.querySelector(".rh-editor-scroll") || screen : id === "RHY-00" ? screen.querySelector(".rh-setup-scroll") || screen : id === "RHY-04" ? screen.querySelector(".rh-settings-scroll") || screen : id === "RHY-06" ? screen.querySelector(".rh-halo-scroll") || screen : id === "TOD-02" ? screen.querySelector(".record-page-scroll") || screen : ["STU-01", "STU-02", "STU-09", "STU-16", "STU-17", "STU-18", "STU-10", "STU-11", "STU-03", "STU-04", "STU-12", "STU-05", "STU-06", "STU-07", "STU-13", "STU-14", "STU-15"].includes(id) ? screen.querySelector(".studio-detail-scroll") || screen : screen).scrollTop,
       open: [...screen.querySelectorAll("details")].map((el, index) => el.open ? index : -1).filter(index => index >= 0),
       ...(id === "NIG-10" ? nightHistoryPage.capture() : {}),
+      ...(id === "TOD-12" ? { look:window.HaloInspiration.selected().name } : {}),
       ...(["RHY-02", "RHY-06"].includes(id) ? { rhythmDate: state.selectedRhythmDate, rhythmOwner: String(state.authPhone || state.authForm?.phone || "legacy-session") } : {}),
       ...(["RHY-00", "RHY-04", "RHY-05"].includes(id) ? { rhythmOwner: String(state.authPhone || state.authForm?.phone || "legacy-session") } : {}),
       ...(id === "HLT-05" ? { oxygenMode: screen.querySelector(".oxygen-detail")?.dataset.oxygenMode || "day" } : {}),
@@ -1680,7 +1676,20 @@
       ...(["STU-09", "STU-16", "STU-17", "STU-18", "STU-10", "STU-11", "STU-03", "STU-04"].includes(id) ? { eventId: state.selectedStudioEventId } : {}),
     };
   }
+  function goFromStudio(id, recordHistory = true) {
+    if (id === "STU-08" && /^STU-/.test(state.current) && state.current !== "STU-08") {
+      // Follow the entry of this Studio visit without redirecting standalone review links.
+      const trail = history.state?.trail || [];
+      const entry = trail.slice(0, -1).findLast(route => route === "STU-08" || !/^STU-/.test(route));
+      if (entry === "NIG-00") {
+        if (trail.at(-2) === entry && ["STU-01", "STU-07"].includes(state.current)) return goBack();
+        return go(entry, recordHistory);
+      }
+    }
+    return go(id, recordHistory);
+  }
   function go(id, recordHistory = true) {
+    if (modalRoot.querySelector(".r20-dialog")) closeModal();
     if (!generalSettingsSafe()) return;
     if (state.current === "HAL-08" && id !== "HAL-08" && !haloSettingsHub.canLeave()) return;
     if (state.current === "HAL-07" && id !== "HAL-07" && !haloPrivacyControls.canLeave()) return;
@@ -1742,6 +1751,12 @@
     if (tab) {
       state.activeTab = tab;
       const stack = state.tabStacks[tab] || (state.tabStacks[tab] = [tab]);
+      // A shared link may open a detail without ever visiting its tab root.
+      // Record the actual source before descending, not when replacing or going back.
+      if (recordHistory && target !== tab && state.current !== target &&
+          tabForRoute(state.current) === tab && stack.at(-1) !== state.current) {
+        stack.push(state.current);
+      }
       if (stack.at(-1) !== target) stack.push(target);
       if (stack.length > 30) stack.splice(1, stack.length - 30);
     }
@@ -1754,8 +1769,8 @@
     }
     const trail = Array.isArray(history.state?.trail) ? history.state.trail : [location.hash.slice(1) || "TOD-01"];
     const nextTrail = bodyWeatherRoute.mapTrail(changed && recordHistory ? [...trail, target] : [...trail.slice(0, -1), target]);
-    if (changed && recordHistory) history.pushState({ halo: true, id: target, ...window.HALO_MEMBER_TASKS.historyFields(target), ...window.HALO_COUPON_WALLET?.historyFields?.(target), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(target), trail: nextTrail, ...deviceWear.historyFields(target), ...nightReview.historyFields(target), ...nightHome.historyFields(target), ...healthReports.historyFields(target), ...stateShare.historyFields(target), ...dataQuality.historyFields(target), ...rhythmHome.historyFields(target), ...bodyWeatherRoute.historyFields(target) }, "", `#${target}`);
-    else history.replaceState({ halo: true, id: target, ...window.haloChannelStorage?.historyFields(target), ...window.HALO_MEMBER_TASKS.historyFields(target), ...window.HALO_COUPON_WALLET?.historyFields?.(target), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(target), trail: nextTrail, ...window.HALO_MEMBER_LEVELS.historyFields(target), ...window.HALO_MEMBER_UPGRADE.historyFields(target), ...deviceWear.historyFields(target), ...nightReview.historyFields(target), ...nightHome.historyFields(target), ...healthReports.historyFields(target), ...stateShare.historyFields(target), ...dataQuality.historyFields(target), ...rhythmHome.historyFields(target), ...bodyWeatherRoute.historyFields(target) }, "", `#${target}`);
+    if (changed && recordHistory) history.pushState({ halo: true, id: target, ...window.HALO_MEMBER_TASKS.historyFields(target), ...window.HALO_COUPON_WALLET?.historyFields?.(target), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(target), trail: nextTrail, ...deviceWear.historyFields(target), ...nightReview.historyFields(target), ...nightHome.historyFields(target), ...healthReports.historyFields(target), ...stateShare.historyFields(target), ...dataQuality.historyFields(target), ...rhythmHome.historyFields(target), ...bodyWeatherRoute.historyFields(target), ...studioCourses.historyFields(target) }, "", `#${target}`);
+    else history.replaceState({ halo: true, id: target, ...window.haloChannelStorage?.historyFields(target), ...window.HALO_MEMBER_TASKS.historyFields(target), ...window.HALO_COUPON_WALLET?.historyFields?.(target), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(target), trail: nextTrail, ...window.HALO_MEMBER_LEVELS.historyFields(target), ...window.HALO_MEMBER_UPGRADE.historyFields(target), ...deviceWear.historyFields(target), ...nightReview.historyFields(target), ...nightHome.historyFields(target), ...healthReports.historyFields(target), ...stateShare.historyFields(target), ...dataQuality.historyFields(target), ...rhythmHome.historyFields(target), ...bodyWeatherRoute.historyFields(target), ...studioCourses.historyFields(target) }, "", `#${target}`);
     render();
   }
   function goBack() {
@@ -1785,7 +1800,7 @@
     if (state.current === "RHY-05" && history.state?.trail?.at(-2) === "RHY-04") { capturePageView(); persistAppProgress(); history.back(); return; }
     if (accountSecurity?.back()) return;
     if (aboutLegal?.back()) return;
-    if (state.current === "HLT-03") { if (history.state?.trail?.at(-2) === "HLT-00") { persistAppProgress(); history.back(); return; } return go("HLT-00", false); }
+    if (state.current === "HLT-03") { if (["HLT-00", "TOD-01"].includes(history.state?.trail?.at(-2))) { persistAppProgress(); history.back(); return; } return go("HLT-00", false); }
     if (supportContact?.back()) return;
     if (["HLT-01", "HLT-05", "HLT-06", "DEV-10", "DEV-11", "PERM-01"].includes(state.current) && history.state?.trail?.at(-2) === "HLT-03") { persistAppProgress(); history.back(); return; }
     if (state.current === "PERM-01") {
@@ -1795,6 +1810,12 @@
     }
     if (feedbackEditor?.back()) return;
     capturePageView();
+    if (state.current === "SET-01" && history.state?.trail?.at(-2) === "LEGAL-02") {
+      const stack = state.tabStacks["MY-01"];
+      if (stack?.at(-1) === "SET-01") stack.pop();
+      persistAppProgress();
+      return history.back();
+    }
     if (state.current === "LEGAL-01") {
       const source = history.state?.trail?.at(-2);
       if (source && source !== "LEGAL-01" && pages.some(item => item.id === source)) { persistAppProgress(); history.back(); return; }
@@ -1894,7 +1915,7 @@
     }
     if (state.current === "ONB-03") return handleAction("connect-intro-skip");
     if (state.current === "AUTH-01") return go(state.authReturnRoute === "SEL-03" ? "SEL-03" : "ONB-01", false);
-    if (["TOD-06", "TOD-07", "HLT-01", "HLT-02", "HLT-05", "HLT-06"].includes(state.current) && ["HLT-00", "TOD-01", "TOD-03", "TOD-05", "TOD-06", "TOD-07", "TOD-08"].includes(history.state?.trail?.at(-2))) {
+    if (["TOD-06", "TOD-07", "HLT-01", "HLT-02", "HLT-05", "HLT-06", "HLT-07"].includes(state.current) && ["HLT-00", "TOD-01", "TOD-03", "TOD-05", "TOD-06", "TOD-07", "TOD-08"].includes(history.state?.trail?.at(-2))) {
       // A directly opened health overview may not yet be in the tab stack.
       // Prefer this detail's actual entry so Back does not jump to an unrelated home page.
       const detailStack = state.tabStacks["TOD-01"];
@@ -1903,12 +1924,18 @@
       history.back();
       return;
     }
-    if (state.current === "HLT-06") return go("HLT-00", false);
-    if (["SEL-01", "STU-08"].includes(state.current) && history.state?.trail?.at(-2) === "TOD-01") {
-      const selectStack = state.tabStacks["MY-01"];
-      if (selectStack?.at(-1) === state.current) selectStack.pop();
-      history.back();
-      return;
+    if (state.current === "HLT-06" || (state.current === "HLT-07" && !history.state?.trail?.at(-2))) return go("HLT-00", false);
+    const hubReturn = { "NIG-01": "NIG-00", "STU-08": "NIG-00", "RHY-01": "TOD-01", "SEL-01": "TOD-01" }[state.current];
+    if (hubReturn || state.current === "SEL-10") {
+      const source = history.state?.trail?.at(-2);
+      const family = state.current.split("-")[0];
+      const fromEntry = source && source !== state.current && (source === hubReturn || !source.startsWith(`${family}-`) || state.current === "SEL-10" && source === "SEL-01");
+      if (fromEntry && !/^(SYS|ONB|AUTH|LEGAL|PERM)-/.test(source) && pages.some(item => item.id === source)) {
+        const stack = state.tabStacks[tabForRoute(state.current)];
+        if (stack?.length > 1 && stack.at(-1) === state.current) stack.pop();
+        persistAppProgress(); history.back(); return;
+      }
+      if (hubReturn) return go(hubReturn, false);
     }
     if (state.current === "SEL-03" && (!state.signedIn || state.welcomeShopping || history.state?.trail?.at(-2) === "ONB-01")) return go("ONB-01", false);
     const tab = tabForRoute(state.current);
@@ -1928,9 +1955,10 @@
     go(target, false);
   }
   function switchTab(tab) {
+    if (!TAB_ROOTS.includes(tab)) return;
     capturePageView();
     const currentTab = tabForRoute(state.current);
-    if (tab === currentTab) state.tabStacks[tab] = [tab];
+    if (tab === currentTab || ["NIG-00", "SEL-01"].includes(tab)) state.tabStacks[tab] = [tab];
     const target = state.tabStacks[tab]?.at(-1) || tab;
     go(target);
   }
@@ -1958,10 +1986,6 @@
   function showInfoModal(title, message, confirmLabel = "知道了", action = "close-modal") {
     const closeButton = action === "close-modal" ? "" : '<button class="text-button" data-action="close-modal">关闭</button>';
     modalRoot.innerHTML = `<div class="modal-backdrop"><section class="modal info-modal"><h2>${esc(title)}</h2><p>${esc(message)}</p><div class="button-row"><button class="primary" data-action="${esc(action)}">${esc(confirmLabel)}</button>${closeButton}</div></section></div>`;
-  }
-  function showOutfitInspirationModal() {
-    const tierCards = DAILY_INSPIRATION.outfits.map((outfit) => `<article class="outfit-tier"><div class="outfit-tier-head"><span>${esc(outfit.level)}</span><div class="outfit-swatches" aria-label="${esc(outfit.colors)}">${outfit.swatches.map((color) => `<i style="--outfit-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</div></div><strong>${esc(outfit.colors)}</strong><p>${esc(outfit.meaning)}</p></article>`).join("");
-    modalRoot.innerHTML = `<div class="modal-backdrop"><section class="modal info-modal outfit-modal" role="dialog" aria-modal="true" aria-labelledby="outfit-title"><div class="modal-title-row"><div><span class="modal-eyebrow">五行穿衣 · 文化灵感</span><h2 id="outfit-title">今天的旺运穿衣</h2></div><button class="text-button" data-action="close-modal">关闭</button></div><p>想借颜色给今天换个心情，可以从下面三组里选一组。</p><div class="outfit-tier-list">${tierCards}</div><p class="inspiration-modal-note">这是文化寓意，不预测贵人、合作或收益结果，也不读取健康数据。穿你已有、舒服并适合场合的衣服就好。</p>${buttons([["和 Halo 聊穿搭", "outfit-inspiration-chat", "primary"], ["返回今日", "close-modal", "secondary"]])}</section></div>`;
   }
   function bodyWeatherInterpretationKey() {
     return ["body-weather", beijingDateKey(), state.healthDemoRecordDate, state.bodyWeather, state.dataLifecycle].join("|");
@@ -2115,13 +2139,13 @@
     return `<button class="halo-status ${esc(status)} ${esc(size)}" data-action="${esc(resolvedAction)}" aria-label="戒指${esc(meta.label)}"><span class="halo-symbol-wrap"><span class="halo-state-track" aria-hidden="true"></span><img src="${HALO_SYMBOL}" alt=""><i class="halo-state-dot" aria-hidden="true"></i></span><span class="halo-status-copy"><strong>${esc(meta.label)}</strong>${size === "hero" ? `<small>${esc(meta.detail)}</small>` : ""}</span></button>`;
   }
   function head(item, eyebrow, action) {
-    const roots = ["TOD-01", "NIG-01", "HAL-01", "RHY-01", "MY-01", "SYS-01", "ONB-01", "STU-08"];
+    const roots = [...TAB_ROOTS, "SYS-01", "ONB-01", "STU-08"];
     const back = roots.includes(item.id) ? "" : `<button class="back" data-action="previous">← 返回</button>`;
-    const deviceRoots = ["TOD-01", "NIG-01", "HAL-01", "RHY-01", "MY-01"];
+    const deviceRoots = ["TOD-01", "NIG-00", "HAL-01", "MY-01"];
     const deviceAction = item.id === "TOD-01" ? `${haloStatus(state.deviceStatus, "compact", "today-device")}<span class="today-sync-label">${esc(todaySyncLabel())}</span>` : deviceRoots.includes(item.id) ? haloStatus(state.deviceStatus, "compact") : "";
     const actionLabels = { "NIG-10": "查看最近夜间记录", "HAL-02": "查看最近会话", "HAL-08": "打开 Halo 会话设置", "RHY-04": "打开节律设置" };
     const headAction = Object.entries(actionLabels).reduce((html, [route, label]) => html.replace(`data-action="go:${route}"`, `data-action="go:${route}" aria-label="${label}"`), action || "");
-    const visibleName = item.id === "HAL-01" ? "Halo" : item.name;
+    const visibleName = item.id === "HAL-01" ? "Halo" : item.id === "TOD-01" ? "今日" : item.name;
     return `<header class="screen-head"><div>${back}<span class="eyebrow">${esc(eyebrow || item.group)}</span><h1>${esc(visibleName)}</h1></div><div class="head-actions">${deviceAction}${headAction}</div></header>`;
   }
   function card(title, body, meta, action) {
@@ -2577,7 +2601,7 @@
   function unboundHealthDetail(item) {
     const copy = membershipCopy();
     const retained = state.membershipHardwareState === "unbound-retained";
-    return `${head(item, "MEMBER MODE")}<article class="unified-health-detail unbound-detail"><section class="detail-conclusion unbound"><span>${esc(copy.label)}</span><h2>这里还没有身体数据</h2><p>没有足够记录时，Halo 不会猜你的身体状态。</p></section>${detailSection("还差什么", `<p>${retained ? "目前没有已激活的 Halo Ring。以前的会员资产和用户记录还在；重新绑定后，才会继续记录新的身体数据和成长。" : "你已经是 Halo Member。绑定并激活 Halo Ring 后，戴着它完成夜间记录，才会开始生成 Body Weather。"}</p>`)}${detailSection("你记下的感受", retainedUserRecords(), "retained-user-records")}${detailSection("现在可以用", `<ul class="availability-list"><li>会员、Halo Points、Halo Select、订单、推荐和客服</li><li>每天 10 条不读取身体数据的 Halo 对话</li><li>手动记录节律、情绪和睡眠感受</li><li>浏览和预约 Studio，播放 3 项基础睡前内容</li></ul>`)}${detailSection("绑定戒指后会多什么", `<ul class="availability-list"><li>Body Weather 和健康数据详情</li><li>根据身体状态推荐的夜间内容</li><li>7 / 14 / 30 天趋势与身体报告</li><li>会员成长任务、徽章和升级</li></ul>`)}${detailSection("现在先做什么", buttons([[retained ? "重新绑定 Halo Ring" : "绑定 Halo Ring", "go:DEV-01", "primary"], ["先听基础睡前内容", "go:NIG-01", "secondary"]]), "detail-action")}</article>`;
+    return `${head(item, "MEMBER MODE")}<article class="unified-health-detail unbound-detail"><section class="detail-conclusion unbound"><span>${esc(copy.label)}</span><h2>这里还没有身体数据</h2><p>没有足够记录时，Halo 不会猜你的身体状态。</p></section>${detailSection("还差什么", `<p>${retained ? "目前没有已激活的 Halo Ring。以前的会员资产和用户记录还在；重新绑定后，才会继续记录新的身体数据和成长。" : "你已经是 Halo Member。绑定并激活 Halo Ring 后，戴着它完成夜间记录，才会开始生成 Body Weather。"}</p>`)}${detailSection("你记下的感受", retainedUserRecords(), "retained-user-records")}${detailSection("现在可以用", `<ul class="availability-list"><li>会员、Halo Points、Halo Select、订单、推荐和客服</li><li>Halo 交流，首次绑定前共可体验 10 次完整问答</li><li>手动记录节律、情绪和睡眠感受</li><li>浏览和预约 Studio，播放 3 项基础睡前内容</li></ul>`)}${detailSection("绑定戒指后会多什么", `<ul class="availability-list"><li>Body Weather 和健康数据详情</li><li>根据身体状态推荐的夜间内容</li><li>7 / 14 / 30 天趋势与身体报告</li><li>会员成长任务、徽章和升级</li></ul>`)}${detailSection("现在先做什么", buttons([[retained ? "重新绑定 Halo Ring" : "绑定 Halo Ring", "go:DEV-01", "primary"], ["先听基础睡前内容", "go:NIG-01", "secondary"]]), "detail-action")}</article>`;
   }
   function unboundToday(item) {
     return todayWeatherHome(item);
@@ -2586,8 +2610,7 @@
     return `${head(item, "PUBLIC NIGHT")}<div class="night-screen"><section class="night-hero"><span>HALO MEMBER</span><h2>今晚先选一段喜欢的</h2><p>三项公共内容，不读取身体数据。</p></section><div class="stack public-night-list">${state.nightSession && state.nightSession.status !== "ended" ? setting(state.nightSession.title, state.nightSession.status === "playing" ? "继续查看播放" : "已暂停 · 继续播放", "go:NIG-04") : ""}${setting("5 分钟睡前呼吸", "5 分钟 · 手动播放", "public-play:breath")}${setting("10 分钟身体扫描", "10 分钟 · 手动播放", "public-play:scan")}${setting("15 分钟安睡音频", "15 分钟 · 手动播放", "public-play:sound")}${setting("播放历史", "回看自己的播放与复盘记录", "go:NIG-10")}${notice("无需设备也可使用", "这些公共内容不生成身体结论，不奖励成长、积分或徽章。本地原型只演示播放操作，不输出真实音频。")}</div></div>`;
   }
   function dailyInspirationCard() {
-    if (!state.toggles.inspiration) return "";
-    return `<section class="daily-inspiration today-inspiration"><div class="inspiration-heading"><div><h3>今日灵感 <span class="today-keyword">${esc(DAILY_INSPIRATION.keyword)}</span></h3><small>生活灵感 · 仅供参考</small></div><button class="inspiration-info" data-action="info:inspiration" aria-label="了解今日灵感">i</button></div><div class="daily-cues"><div class="daily-cue"><span class="cue-swatch" aria-hidden="true"></span><span class="daily-cue-copy"><small>幸运色</small><strong>${esc(DAILY_INSPIRATION.color)}</strong></span></div><div class="daily-cue"><span class="cue-number">${esc(DAILY_INSPIRATION.number)}</span><span class="daily-cue-copy"><small>今日数字</small><strong>保持简单</strong></span></div><button class="daily-cue daily-cue-button outfit-cue" data-action="open-outfit-inspiration" aria-label="查看今日旺运穿衣：${esc(DAILY_INSPIRATION.outfitColor)}"><span class="cue-palette" aria-hidden="true"><i style="--offset:0px;--swatch:#d6b84c"></i><i style="--offset:8px;--swatch:#8a6548"></i><i style="--offset:16px;--swatch:#5f4638"></i><i style="--offset:24px;--swatch:#b69b72"></i></span><span class="daily-cue-copy"><small>旺运穿衣</small><strong>${esc(DAILY_INSPIRATION.outfitColor)}</strong></span><span class="cue-chevron" aria-hidden="true">›</span></button></div><details class="today-inspiration-more"><summary><span>展开今日灵感</span><span>收起今日灵感</span><i aria-hidden="true">＋</i></summary><div><p>${esc(DAILY_INSPIRATION.message)}</p><div class="inspiration-action"><small>试试这件小事</small><strong>${esc(DAILY_INSPIRATION.action)}</strong></div><button class="inspiration-link" data-action="open-inspiration">和 Halo 聊聊这份灵感 <span>›</span></button><small class="inspiration-disclaimer">不预测结果，不读取或解释健康数据。</small></div></details></section>`;
+    return state.toggles.inspiration ? window.HaloInspiration.card() : "";
   }
   function haloContextPanel() {
     const compact = state.chat.length > 0;
@@ -2935,6 +2958,7 @@
       state.memberCreatedAt = state.todayRhythmScope.registrations[request.phone] || "";
       state.todayRhythmScope.memberCreatedAtSnapshot = state.memberCreatedAt;
       personalScope?.select(request.phone, state.todayRhythmScope.activeKey);
+      syncStudioAliases();
       login.status = "complete";
       login.destination = state.authReturnRoute === "SEL-03" ? "SEL-03" : state.connectionIntro.completed ? "TOD-01" : "ONB-03";
       state.authReturnRoute = "";
@@ -3261,8 +3285,9 @@
     const records = todayUserRecords();
     const editing = state.recordEditorMode === "edit" && state.recordEditDraft;
     const draft = state.recordDraft.labels.length || state.recordDraft.note.trim();
-    const title = editing ? "继续修改记录" : draft ? "继续未保存的记录" : records.length ? "今天已记录 · 查看" : "记下今天的感受";
-    return `<button class="today-record-entry" data-action="${editing || draft || !records.length ? "go:TOD-02" : "today-records"}"><span class="today-record-icon" aria-hidden="true">${domainIcon("body")}</span><span><strong>${title}</strong><small>用户记录${records.length ? ` · 今天 ${records.length} 条` : ""}</small></span><i aria-hidden="true">›</i></button>`;
+    const title = editing ? "继续修改记录" : draft ? "继续未保存的记录" : records.length ? "查看今天的感受" : "记下今天的感受";
+    const hint = editing || draft ? "接着上次写" : records.length ? `已记 ${records.length} 条，也可以再记一条` : isHardwareActive() ? "与戒指读数分开保存" : "不用连接戒指也能记";
+    return `<button type="button" class="today-record-entry" data-action="${editing || draft || !records.length ? "go:TOD-02" : "today-records"}"><span class="today-record-icon" aria-hidden="true">${domainIcon("body")}</span><span><strong>${title}</strong><small>${hint}</small></span><i aria-hidden="true">›</i></button>`;
   }
   function showTodayRecords() {
     const records = todayUserRecords();
@@ -3281,10 +3306,28 @@
     const selected = nightPlaylist.plan();
     return `<button class="card today-night-card" data-action="go:NIG-01"><div class="card-top"><span>睡前可选</span><span aria-hidden="true">${domainIcon("sleep")}</span></div><h3>${esc(selected.title || "选一组睡前内容")}</h3><p>${selected.tracks.length ? `${selected.tracks.length} 段 · 共 ${selected.total} 分钟` : "呼吸 · 身体扫描 · 安静声音"}</p><strong class="today-card-link">查看播放组合 <i aria-hidden="true">›</i></strong></button>`;
   }
-  function todayServices() {
-    const bag = '<path d="M5 7h14l1 14H4L5 7Z M8 8V6a4 4 0 0 1 8 0v2"/>';
-    const booking = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>';
-    return `<div class="today-services" aria-label="精选与体验">${[["Halo Select", "精选好物", "SEL-01", bag], ["Halo Studio", studioTodayReminder.serviceLabel(), "STU-08", booking]].map(([title, subtitle, route, glyph]) => `<button class="today-service" data-action="go:${route}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg><strong>${title}</strong><span>${subtitle}<i aria-hidden="true">›</i></span></button>`).join("")}</div>`;
+  function todayHealthRestricted() {
+    return !state.signedIn || state.healthDeletionStatus !== "ready" || state.accountDeletionStatus !== "ready";
+  }
+  function todayHealthCards() {
+    const date = beijingDateKey();
+    const restricted = todayHealthRestricted();
+    const active = isHardwareActive();
+    const retained = state.membershipHardwareState === "unbound-retained";
+    const readings = HEALTH_OVERVIEW_ITEMS.map(item => restricted
+      ? { ...item, value: "", unit: "", empty: true } : healthOverviewReading(item, date));
+    const hasReadings = readings.some(item => !item.empty);
+    const summary = restricted ? { kind: "restricted", title: "健康资料暂不可查看", text: "等资料处理完成后再查看。" }
+      : !active ? { kind: "empty", title: retained ? "戒指未重新连接" : "还没有戒指记录", text: retained ? "重新连接后，可以继续记录。" : "连接后，睡眠和日常读数会出现在这里。" }
+      : state.dataLifecycle === "none" ? hasReadings
+        ? { kind: "partial", title: "已有单项读数，尚无夜间记录", text: "单项读数可以先看，夜间记录会在同步后出现。" }
+        : { kind: "empty", title: "等待首次同步", text: "收到读数后，这里会显示对应日期的记录。" }
+      : !hasReadings ? { kind: "empty", title: "今天还没有可用读数", text: "可以去历史里查看有记录的日期。" }
+      : state.dataLifecycle === "limited" ? { kind: "partial", title: "部分夜间记录不完整", text: "已收到的读数仍可查看，缺失的项目留空。" } : null;
+    return window.HaloTodayHealthCards.render({
+      readings, dateLabel: healthDateLabel(date), esc, icon: domainIcon, restricted, summary,
+      showHistory: !restricted && (retained || active && (hasReadings || state.dataLifecycle !== "none")), showTools: !restricted && (active || retained),
+    });
   }
   function todayFirstUseView() {
     const active = isHardwareActive();
@@ -3318,21 +3361,39 @@
       main: hint ? [hint[2], "go:DEV-10", "primary"] : session ? [sessionComplete ? "查看本次收听" : session.status === "paused" ? "继续收听" : "打开播放器", "today-night", "primary"] : ["选一段睡前内容", "go:NIG-01", "primary"],
     };
   }
+  function r17Day() {
+    if (!window.HALO_TEAM_DEMO?.simulated || !state.agreementAcceptance?.simulated || state.authPhone !== "13900000000" ||
+        todayHealthRestricted() || !bodyWeatherPageState().ready) return null;
+    return window.TodayR17.day(state.bodyWeather);
+  }
   function todayWeatherHome(item) {
+    if (window.TodayR17) {
+      const date = beijingDateKey(), restricted = todayHealthRestricted();
+      const readings = restricted || !isHardwareActive() || state.dataLifecycle === "none" ? [] :
+        HEALTH_OVERVIEW_ITEMS.filter(i => !["breath", "energy"].includes(i.key)).map(i => healthOverviewReading(i, date));
+      return window.TodayR17.render({state, date, day:r17Day(), active:isHardwareActive(), restricted, readings,
+        phone:restricted ? [] : systemHealth.todayReadings(), sync:todaySyncLabel(), todayRecords:todayUserRecords(),
+        canUseHistory:!restricted && hasBodyContext() && state.toggles.memory,
+        extras:restricted ? "" : studioTodayReminder.page() + (state.nightSession && state.nightSession.status !== "ended" ? todayNightCard() : ""),
+        esc, domainIcon, inspiration:DAILY_INSPIRATION, handleAction, dateKey:beijingDateKey });
+    }
     const weather = currentBodyWeather();
     const active = isHardwareActive();
-    const canInterpret = bodyWeatherPageState().ready;
+    const restricted = todayHealthRestricted();
+    const canInterpret = !restricted && bodyWeatherPageState().ready;
     const correction = activeWeatherCorrection();
     const dataState = active && state.dataLifecycle !== "none" && !bodyWeatherPageState().fresh ? { ...currentDataLifecycle("none"), label: "等待更新", headline: "今天的记录还没更新", summary: "可以先查看最近的记录，同步后再看看今天。" } : currentDataLifecycle();
     const firstUseView = todayFirstUseView();
-    const title = firstUseView ? firstUseView.title : !active ? "还没有今天的身体天气" : correction ? "你的感受已补充" : canInterpret ? weather.homeTitle : dataState.headline;
+    const title = restricted ? "身体天气暂不可查看" : firstUseView ? firstUseView.title : !active ? "还没有今天的身体天气" : correction ? "你的感受已补充" : canInterpret ? weather.homeTitle : dataState.headline;
     const titleMarkup = title.split(/(?<=，)/).map(part => `<span class="today-title-clause">${esc(part)}</span>`).join("");
-    const body = firstUseView ? firstUseView.body : !active ? "连接戒指后，开始记录睡眠与日常状态。" : correction ? "戒指记录保留，今天怎么安排也听听你的感受。" : canInterpret ? "" : dataState.summary;
-    const signals = !active ? [["睡眠", "等待记录"], ["身体能量", "等待记录"], ["今天怎么动", "按感受"]] : canInterpret ? weather.signals.map(([label, value]) => [label, correction && label === "今天怎么动" ? "按感受" : value]) : dataState.signals;
-    const main = firstUseView ? firstUseView.main : canInterpret ? ["看看今天怎么安排", "today-advice", "primary"] : ["查看记录进度", "go:TOD-11", "primary"];
+    const body = restricted ? "资料处理期间，暂不显示身体状态或读数。" : firstUseView ? firstUseView.body : !active ? "连接戒指后，开始记录睡眠与日常状态。" : correction ? "戒指记录保留，今天怎么安排也听听你的感受。" : canInterpret ? "" : dataState.summary;
+    const main = restricted ? null : firstUseView ? firstUseView.main : canInterpret ? ["看今日建议", "today-advice", "primary"] : ["查看记录进度", "go:TOD-11", "primary"];
     const copyVariant = firstUseView ? firstUseView.copyVariant : canInterpret ? weather.copyVariant : dataState.copyVariant;
-    const weatherHeading = canInterpret ? `<div class="bw-home-top"><span class="label today-weather-heading"><span>身体天气 · Body Weather</span><strong class="today-weather-state">${esc(weather.label)}</strong></span>${window.HaloBodyWeatherVisuals.artwork(state.bodyWeather)}</div>` : `<img class="weather-symbol" src="${HALO_SYMBOL}" alt=""><span class="label">身体天气 · ${esc(firstUseView ? firstUseView.label : dataState.label)}</span>`;
-    return `${head(item, new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric", weekday: "short" }).format(new Date()))}<div class="stack today-stack${firstUseView ? " today-first-use" : ""}"><button class="body-weather visual-weather${canInterpret ? " weather-with-art" : ""}" data-weather="${canInterpret ? esc(state.bodyWeather) : "pending"}" data-action="${firstUseView ? "go:ONB-02" : "today-weather-details"}" data-copy-variant="${esc(copyVariant)}">${weatherHeading}<h2>${titleMarkup}</h2>${body ? `<p>${esc(body)}</p>` : ""}<span class="today-card-link">${firstUseView ? "怎么开始记录" : canInterpret ? "查看状态与原因" : "了解记录条件"} <i aria-hidden="true">›</i></span></button><section class="today-health-links" aria-label="今天的身体信号">${visualSignalCards(signals, !active || state.dataLifecycle === "none")}<button class="today-all-health" data-action="go:HLT-00">查看全部健康数据 <i aria-hidden="true">›</i></button></section>${buttons([main])}${studioTodayReminder.page()}${todayRecordEntry()}${dailyInspirationCard()}${todayNightCard()}${todayServices()}</div>`;
+    const weatherHeading = canInterpret ? `<div class="bw-home-top"><span class="label today-weather-heading"><span>身体天气 · Body Weather</span><strong class="today-weather-state">${esc(weather.label)}</strong></span>${window.HaloBodyWeatherVisuals.artwork(state.bodyWeather)}</div>` : `<img class="weather-symbol" src="${HALO_SYMBOL}" alt=""><span class="label">身体天气 · ${esc(restricted ? "资料处理中" : firstUseView ? firstUseView.label : dataState.label)}</span>`;
+    const weatherLink = firstUseView ? "怎么开始记录" : canInterpret ? correction ? "查看状态与原因" : `为什么是${weather.label}` : "了解记录条件";
+    const weatherTag = restricted ? "section" : "button";
+    const weatherAction = restricted ? "" : `type="button" data-action="${firstUseView ? "go:ONB-02" : "today-weather-details"}"`;
+    return `${head(item, new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric", weekday: "short" }).format(new Date()))}<div class="stack today-stack${firstUseView ? " today-first-use" : ""}"><${weatherTag} ${weatherAction} class="body-weather visual-weather${canInterpret ? " weather-with-art" : ""}" data-weather="${canInterpret ? esc(state.bodyWeather) : "pending"}" data-copy-variant="${esc(copyVariant)}">${weatherHeading}<h2>${titleMarkup}</h2>${body ? `<p>${esc(body)}</p>` : ""}${restricted ? "" : `<span class="today-card-link">${esc(weatherLink)} <i aria-hidden="true">›</i></span>`}</${weatherTag}>${main ? buttons([main]) : ""}${todayRecordEntry()}${todayHealthCards()}${studioTodayReminder.page()}${dailyInspirationCard()}${state.nightSession && state.nightSession.status !== "ended" && main?.[1] !== "today-night" ? todayNightCard() : ""}</div>`;
   }
 
 
@@ -3355,11 +3416,12 @@
   }
   function bodyWeatherEvidence(data) {
     const sleep = sleepReviewRecord();
+    const day = r17Day();
     const fullNight = data.hasRecords && !data.limited;
     const rows = [
       { key: "sleep", title: "睡眠", icon: "sleep", value: fullNight ? sleepDuration(sleep.asleep) : data.limited ? "记录不完整" : "—", note: fullNight ? `清醒 ${sleep.awakenings} 次 · 共 ${sleep.totals.awake} 分钟` : data.limited ? "缺少时段，暂不汇总整晚" : "等待夜间记录" },
-      { key: "energy", title: "身体能量", icon: "energy", value: fullNight ? data.stage === "interpretable" ? "接近平时" : "积累中" : data.limited ? "暂不判断" : "—", note: fullNight ? "查看夜间 HRV 与静息心率" : data.limited ? "夜间记录有缺口" : "有记录后开始了解你的平时水平" },
-      { key: "activity", title: "活动", icon: "activity", value: data.hasRecords ? "4,862 步" : "—", note: data.hasRecords ? "已同步的步数 · 不代表全天" : "等待活动记录" },
+      { key: "energy", title: day ? "精力" : "身体能量", icon: "energy", value: day ? `${day.scores[1]} 分` : fullNight ? data.stage === "interpretable" ? "接近平时" : "积累中" : data.limited ? "暂不判断" : "—", note: fullNight ? "查看睡眠与夜间 HRV" : data.limited ? "夜间记录有缺口" : "有记录后开始了解你的平时水平" },
+      { key: "activity", title: "活动", icon: "activity", value: data.hasRecords ? `${(day?.steps ?? 4862).toLocaleString("zh-CN")} 步` : "—", note: data.hasRecords ? "已同步的步数 · 不代表全天" : "等待活动记录" },
     ];
     return `<section class="bw-evidence"><h2>${data.ready ? "这次参考的记录" : data.hasRecords ? "已有记录" : "等待记录的项目"}</h2><div class="bw-evidence-list">${rows.map(row => `<button type="button" class="bw-evidence-row" data-action="bw-open:${row.key}"><span class="bw-row-icon" aria-hidden="true">${domainIcon(row.icon)}</span><span class="bw-row-copy"><strong>${row.title}</strong><small>${esc(row.note)}</small></span><span class="bw-row-value">${esc(row.value)}</span>${healthChevron()}</button>`).join("")}</div></section>`;
   }
@@ -3373,6 +3435,10 @@
     const records = state.subjectiveRecords.filter(record => !["HLT-01", "HLT-02", "HLT-05", "HLT-06"].includes(state.current) || record.category !== "rhythm").slice().sort((a, b) => (Date.parse(b.occurredAt) || 0) - (Date.parse(a.occurredAt) || 0));
     modalRoot.innerHTML = `<div class="modal-backdrop"><section class="modal bw-records-modal" aria-labelledby="bw-records-title"><header class="modal-title-row"><h2 id="bw-records-title">我的感受记录</h2><button class="text-button" data-action="close-modal">关闭</button></header><p>共 ${records.length} 条 · 用户记录</p><div class="bw-records-list">${records.map(record => setting(record.label, record.occurredAt ? recordDateTime(record.occurredAt) : "原记录未保存日期", `record-detail:${record.id}`)).join("") || "<p>还没有记录，想记的时候再写。</p>"}</div>${buttons([["记下一条", "record-new", "primary"]])}</section></div>`;
   }
+  const r17TrendNames = Object.fromEntries(window.R17Days.map(({id, name, shortName}) =>
+    [({rest:"restore", normal:"balance"})[id] || id, {label:name, shortName}]));
+  const legacyTrendNames = Object.fromEntries(Object.entries(BODY_WEATHER_STATES).map(([key, {label}]) =>
+    [key, {label, shortName:label.replace(/日$/, "")}]));
   function bodyWeatherTrendModel() {
     const data = bodyWeatherPageState();
     if (!data.ready) return null;
@@ -3381,24 +3447,33 @@
     // Explicit prototype fixture, not derived health scores. All ranges share the same dated series.
     const fixture = ["balance", "slow", "restore", "slow", "balance", "active", "balance", "slow", "balance", "active", "balance", "slow", "restore", "slow", "balance", "active", "balance", "slow", "balance", "restore", "slow", "balance", "active", "restore", "slow", "balance", "slow", "active", "balance", "slow"];
     const end = Date.parse(`${data.date}T12:00:00+08:00`);
+    const today = r17Day();
+    const currentKey = ['tense','short'].includes(today?.id) ? today.id : state.bodyWeather;
+    const trendNames = today ? r17TrendNames : legacyTrendNames;
+    if (today) {
+      fixture[24] = "short";
+      fixture[27] = "tense";
+    }
     const daily = fixture.map((status, index) => {
       const date = beijingDateKey(new Date(end - (fixture.length - 1 - index) * 86400000));
       const records = state.subjectiveRecords.filter(record => record.occurredAt && Number.isFinite(Date.parse(record.occurredAt)) && beijingDateKey(new Date(record.occurredAt)) === date);
-      return { date, status: index === fixture.length - 1 && BODY_WEATHER_STATES[state.bodyWeather] ? state.bodyWeather : status, records };
+      return { date, status: index === fixture.length - 1 && trendNames[currentKey] ? currentKey : status, records };
     }).slice(-days);
     const selected = daily.find(day => day.date === view.date) || daily.at(-1);
-    const distribution = ["restore", "slow", "balance", "active"].map(key => [BODY_WEATHER_STATES[key].label.slice(0, -1), daily.filter(day => day.status === key).length, key]);
-    return { days, daily, recent: daily.slice(-7), selected, distribution };
+    const keys = today ? ["restore", "short", "slow", "tense", "balance", "active"] : ["restore", "slow", "balance", "active"];
+    const distribution = keys.map(key => [trendNames[key].shortName, daily.filter(day => day.status === key).length, key]);
+    return { days, daily, recent: daily.slice(-7), selected, distribution, trendNames };
   }
   function bodyWeatherTrendGraph(model) {
-    const { daily, selected } = model;
+    const { daily, selected, trendNames } = model;
     const padding = getComputedStyle(screen);
     const width = Math.max(240, Math.round(screen.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight)));
     const left = 38, right = width - 12, top = 20, bottom = 152;
-    const states = ["active", "balance", "slow", "restore"];
-    const color = { restore: "#6c574d", slow: "#a77c3b", balance: "#789575", active: "#284b37" };
+    const states = model.distribution.map(row=>row[2]).reverse();
+    const color = { restore: "#6c574d", slow: "#a77c3b", balance: "#789575", active: "#284b37", short:"#b56c5c", tense:"#4a8388" };
     const step = (right - left) / (daily.length - 1);
-    const points = daily.map((day, i) => ({ ...day, x: left + i * step, y: top + states.indexOf(day.status) * (bottom - top) / 3 }));
+    const yAt = index => top + index * (bottom - top) / (states.length - 1);
+    const points = daily.map((day, i) => ({ ...day, x: left + i * step, y: yAt(states.indexOf(day.status)) }));
     const selectedPoint = points.find(day => day.date === selected.date);
     const tickCount = width < 310 ? 3 : 4;
     const ticks = [...new Set(Array.from({ length: tickCount }, (_, i) => Math.round(i * (daily.length - 1) / (tickCount - 1))))];
@@ -3416,23 +3491,24 @@
       const previous = points[i - 1], third = (point.x - previous.x) / 3;
       return `C${(previous.x + third).toFixed(2)},${(previous.y + tangents[i - 1] * third).toFixed(2)} ${(point.x - third).toFixed(2)},${(point.y - tangents[i] * third).toFixed(2)} ${point.x.toFixed(2)},${point.y.toFixed(2)}`;
     }).join(" ");
-    return `<svg class="bw-trend-chart" width="${width}" height="196" viewBox="0 0 ${width} 196" role="img" aria-labelledby="bw-trend-chart-title bw-trend-chart-desc"><title id="bw-trend-chart-title">最近 ${model.days} 天身体天气趋势 · 示例数据</title><desc id="bw-trend-chart-desc">横轴为日期，纵轴为活力、平常、慢行、休息四种状态，不是健康分数。已选 ${selected.date}，${BODY_WEATHER_STATES[selected.status].label}。可以点选图表，或用下方日期控件查看每一天。</desc>${states.map((status, i) => { const y = top + i * (bottom - top) / 3; return `<g class="bw-chart-axis"><text x="0" y="${y + 4}">${BODY_WEATHER_STATES[status].label.slice(0, -1)}</text><line x1="${left}" x2="${right}" y1="${y}" y2="${y}"/></g>`; }).join("")}<line class="bw-chart-selection" x1="${selectedPoint.x}" x2="${selectedPoint.x}" y1="${top - 8}" y2="${bottom + 8}"/><path class="bw-chart-line" d="${path}"/>${points.map(point => `<circle class="bw-chart-point" data-date="${point.date}" data-status="${point.status}" cx="${point.x}" cy="${point.y}" r="${daily.length > 14 ? 2.5 : 3.5}" fill="${color[point.status]}"/>${state.toggles.trendRecords && point.records.length ? `<path class="bw-chart-record-mark" d="M${point.x},162 l4,4 l-4,4 l-4,-4 Z"/>` : ""}`).join("")}<circle class="bw-chart-current" cx="${selectedPoint.x}" cy="${selectedPoint.y}" r="6"/>${ticks.map(i => `<text class="bw-chart-date" x="${points[i].x}" y="190" text-anchor="${i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}">${Number(points[i].date.slice(5, 7))}/${Number(points[i].date.slice(8))}</text>`).join("")}<g aria-hidden="true">${points.map(point => `<rect class="bw-chart-hit" data-action="bw-trend-day:${point.date}" x="${Math.max(left - 6, point.x - step / 2)}" y="${top - 10}" width="${Math.min(right + 6, point.x + step / 2) - Math.max(left - 6, point.x - step / 2)}" height="166" fill="transparent"/>`).join("")}</g></svg>`;
+    return `<svg class="bw-trend-chart" width="${width}" height="196" viewBox="0 0 ${width} 196" role="img" aria-labelledby="bw-trend-chart-title bw-trend-chart-desc"><title id="bw-trend-chart-title">最近 ${model.days} 天身体天气趋势 · 示例数据</title><desc id="bw-trend-chart-desc">横轴为日期，纵轴表示身体天气类别，不是健康分数。已选 ${selected.date}，${trendNames[selected.status].label}。可以点选图表，或用下方日期控件查看每一天。</desc>${states.map((status, i) => { const y = yAt(i); return `<g class="bw-chart-axis"><text x="0" y="${y + 4}">${trendNames[status].shortName}</text><line x1="${left}" x2="${right}" y1="${y}" y2="${y}"/></g>`; }).join("")}<line class="bw-chart-selection" x1="${selectedPoint.x}" x2="${selectedPoint.x}" y1="${top - 8}" y2="${bottom + 8}"/>${states.length===4 ? `<path class="bw-chart-line" d="${path}"/>` : ""}${points.map(point => `<circle class="bw-chart-point" data-date="${point.date}" data-status="${point.status}" cx="${point.x}" cy="${point.y}" r="${daily.length > 14 ? 2.5 : 3.5}" fill="${color[point.status]}"/>${state.toggles.trendRecords && point.records.length ? `<path class="bw-chart-record-mark" d="M${point.x},162 l4,4 l-4,4 l-4,-4 Z"/>` : ""}`).join("")}<circle class="bw-chart-current" cx="${selectedPoint.x}" cy="${selectedPoint.y}" r="6"/>${ticks.map(i => `<text class="bw-chart-date" x="${points[i].x}" y="190" text-anchor="${i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}">${Number(points[i].date.slice(5, 7))}/${Number(points[i].date.slice(8))}</text>`).join("")}<g aria-hidden="true">${points.map(point => `<rect class="bw-chart-hit" data-action="bw-trend-day:${point.date}" x="${Math.max(left - 6, point.x - step / 2)}" y="${top - 10}" width="${Math.min(right + 6, point.x + step / 2) - Math.max(left - 6, point.x - step / 2)}" height="166" fill="transparent"/>`).join("")}</g></svg>`;
   }
   function bodyWeatherTrendInspector(model) {
+    const { trendNames } = model;
     const index = model.daily.findIndex(day => day.date === model.selected.date);
-    return `<div class="bw-trend-inspector"><button type="button" id="bw-trend-prev" class="bw-trend-step" data-action="bw-trend-step:-1" aria-label="前一天" ${index === 0 ? "disabled" : ""}>${healthChevron("left")}</button><select id="bw-trend-date" aria-label="选择趋势日期">${model.daily.map(day => `<option value="${day.date}" ${day.date === model.selected.date ? "selected" : ""}>${Number(day.date.slice(5, 7))}月${Number(day.date.slice(8))}日 · ${BODY_WEATHER_STATES[day.status].label}</option>`).join("")}</select><button type="button" id="bw-trend-next" class="bw-trend-step" data-action="bw-trend-step:1" aria-label="后一天" ${index === model.daily.length - 1 ? "disabled" : ""}>${healthChevron()}</button></div>`;
+    return `<div class="bw-trend-inspector"><button type="button" id="bw-trend-prev" class="bw-trend-step" data-action="bw-trend-step:-1" aria-label="前一天" ${index === 0 ? "disabled" : ""}>${healthChevron("left")}</button><select id="bw-trend-date" aria-label="选择趋势日期">${model.daily.map(day => `<option value="${day.date}" ${day.date === model.selected.date ? "selected" : ""}>${Number(day.date.slice(5, 7))}月${Number(day.date.slice(8))}日 · ${trendNames[day.status].label}</option>`).join("")}</select><button type="button" id="bw-trend-next" class="bw-trend-step" data-action="bw-trend-step:1" aria-label="后一天" ${index === model.daily.length - 1 ? "disabled" : ""}>${healthChevron()}</button></div>`;
   }
   function bodyWeatherTrendSection() {
     const model = bodyWeatherTrendModel();
     const heading = '<header class="bw-trend-header"><h2>完整状态趋势</h2>';
     if (!model) return `<section class="bw-trend">${heading}</header><p class="bw-unready-note">有足够完整记录后，再显示身体天气趋势。</p></section>`;
-    const { days, daily, selected, distribution } = model;
+    const { days, daily, selected, distribution, trendNames } = model;
     const dateLabel = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
     const visibleRecords = Boolean(state.toggles.trendRecords);
     const corrected = selected.date === beijingDateKey() && activeWeatherCorrection();
     const recordsInRange = daily.reduce((sum, day) => sum + day.records.length, 0);
     const most = distribution.reduce((a, b) => a[1] >= b[1] ? a : b);
-    return `<section class="bw-trend" aria-label="完整状态趋势">${heading}<span>示例数据</span></header><p class="bw-trend-range">${daily[0].date.replaceAll("-", "/")} — ${daily.at(-1).date.replaceAll("-", "/")}</p><div class="bw-trend-periods" role="group" aria-label="趋势时间范围">${[7, 14, 30].map(period => `<button type="button" data-action="bw-trend-period:${period}" aria-pressed="${period === days}">${period} 天</button>`).join("")}</div><div class="bw-trend-graph">${bodyWeatherTrendGraph(model)}</div>${bodyWeatherTrendInspector(model)}${weatherDistribution(distribution)}<h3 class="bw-recent-heading">最近 7 天</h3><div class="bw-trend-days" role="group" aria-label="最近7天每日身体天气">${model.recent.map(day => `<button type="button" id="bw-day-${day.date}" class="bw-trend-day ${day.status}" data-action="bw-trend-day:${day.date}" aria-pressed="${day.date === selected.date}" aria-label="${day.date}，${BODY_WEATHER_STATES[day.status].label}${visibleRecords && day.records.length ? `，${day.records.length} 条用户记录` : ""}"><span>${day.date === beijingDateKey() ? "今天" : dateLabel(day.date)}</span><strong>${BODY_WEATHER_STATES[day.status].label.slice(0, -1)}</strong>${visibleRecords && day.records.length ? '<i aria-hidden="true"></i>' : ""}</button>`).join("")}</div><label class="bw-trend-toggle"><input id="bw-trend-records" type="checkbox" ${visibleRecords ? "checked" : ""}>显示用户记录 <small>图中 ◆ · 卡片圆点</small></label><div class="bw-trend-selected" aria-live="polite"><header><span>${esc(healthDateLabel(selected.date))}</span><strong>${BODY_WEATHER_STATES[selected.status].label}</strong></header>${corrected ? '<p>你已补充不同感受，原状态记录仍保留。</p>' : ""}${visibleRecords ? selected.records.length ? selected.records.map(record => `<button type="button" class="bw-trend-record" data-action="record-detail:${esc(record.id)}"><span>${esc(record.label)}<br><small>用户记录 · ${esc(/^\d{4}-\d{2}-\d{2}$/.test(record.occurredAt) ? "按日期记录" : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(record.occurredAt)))}</small></span>${healthChevron()}</button>`).join("") : '<p>这一天没有用户记录。</p>' : '<p>用户记录已隐藏，随时可以打开。</p>'}</div>${days === 30 ? `<section class="bw-trend-summary"><h3>这 30 天的回顾</h3><p>${most[0]}日最多，共 ${most[1]} 天。你在这段时间记下了 ${recordsInRange} 条感受。</p><button type="button" class="text-button" data-action="record-new">记下看完后的感受 ${healthChevron()}</button><button type="button" class="text-button" data-action="go:TOD-09">查看健康报告 ${healthChevron()}</button></section>` : ""}<p class="bw-trend-caption">状态不是分数；用户记录与状态同时出现，不代表因果。</p></section>`;
+    return `<section class="bw-trend" aria-label="完整状态趋势">${heading}<span>示例数据</span></header><p class="bw-trend-range">${daily[0].date.replaceAll("-", "/")} — ${daily.at(-1).date.replaceAll("-", "/")}</p><div class="bw-trend-periods" role="group" aria-label="趋势时间范围">${[7, 14, 30].map(period => `<button type="button" data-action="bw-trend-period:${period}" aria-pressed="${period === days}">${period} 天</button>`).join("")}</div><div class="bw-trend-graph">${bodyWeatherTrendGraph(model)}</div>${bodyWeatherTrendInspector(model)}${weatherDistribution(distribution)}<h3 class="bw-recent-heading">最近 7 天</h3><div class="bw-trend-days" role="group" aria-label="最近7天每日身体天气">${model.recent.map(day => `<button type="button" id="bw-day-${day.date}" class="bw-trend-day ${day.status}" data-action="bw-trend-day:${day.date}" aria-pressed="${day.date === selected.date}" aria-label="${day.date}，${trendNames[day.status].label}${visibleRecords && day.records.length ? `，${day.records.length} 条用户记录` : ""}"><span>${day.date === beijingDateKey() ? "今天" : dateLabel(day.date)}</span><strong>${trendNames[day.status].shortName}</strong>${visibleRecords && day.records.length ? '<i aria-hidden="true"></i>' : ""}</button>`).join("")}</div><label class="bw-trend-toggle"><input id="bw-trend-records" type="checkbox" ${visibleRecords ? "checked" : ""}>显示用户记录 <small>图中 ◆ · 卡片圆点</small></label><div class="bw-trend-selected" aria-live="polite"><header><span>${esc(healthDateLabel(selected.date))}</span><strong>${trendNames[selected.status].label}</strong></header>${corrected ? '<p>你已补充不同感受，原状态记录仍保留。</p>' : ""}${visibleRecords ? selected.records.length ? selected.records.map(record => `<button type="button" class="bw-trend-record" data-action="record-detail:${esc(record.id)}"><span>${esc(record.label)}<br><small>用户记录 · ${esc(/^\d{4}-\d{2}-\d{2}$/.test(record.occurredAt) ? "按日期记录" : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(record.occurredAt)))}</small></span>${healthChevron()}</button>`).join("") : '<p>这一天没有用户记录。</p>' : '<p>用户记录已隐藏，随时可以打开。</p>'}</div>${days === 30 ? `<section class="bw-trend-summary"><h3>这 30 天的回顾</h3><p>「${trendNames[most[2]].label}」出现最多，共 ${most[1]} 天。你在这段时间记下了 ${recordsInRange} 条感受。</p><button type="button" class="text-button" data-action="record-new">记下看完后的感受 ${healthChevron()}</button><button type="button" class="text-button" data-action="go:TOD-09">查看健康报告 ${healthChevron()}</button></section>` : ""}<p class="bw-trend-caption">状态不是分数；用户记录与状态同时出现，不代表因果。</p></section>`;
   }
   function bodyWeatherDetailPage() {
     const data = bodyWeatherPageState();
@@ -3449,10 +3525,12 @@
       balance: ["按自己的节奏过今天", "安排可以照常，也记得给休息留时间。"],
       active: ["做一件一直想做的事", "有精神时推进计划，累了也可以调整。"],
     };
-    const action = correction ? ["下一步，先听听你的感受", "想继续、想休息，或有别的感觉，都可以和 Halo 说。"] : actions[state.bodyWeather] || actions.slow;
+    const day = r17Day();
+    const action = correction ? ["下一步，先听听你的感受", "想继续、想休息，或有别的感觉，都可以和 Halo 说。"] :
+      day ? [weather.nightTitle, weather.nightBody] : actions[state.bodyWeather] || actions.slow;
     const dateText = data.hasRecords ? `${healthDateLabel(data.date)} · ${data.fresh ? "本次记录" : "最近记录"}` : "Body Weather";
     const syncText = data.hasRecords ? todaySyncLabel() : "等待首次有效记录";
-    return `<article class="bw-detail"><header class="health-overview-header"><button type="button" data-action="previous" aria-label="返回">${healthChevron("left")}</button><h1>身体天气</h1><button type="button" data-action="bw-help" aria-label="关于身体天气">i</button></header><p class="bw-record-date">${esc(dateText)}</p><section class="bw-hero detail-conclusion ${data.ready ? "ready" : "pending"}" data-weather="${data.ready ? esc(state.bodyWeather) : "pending"}"><div class="bw-state"><span>${esc(status)}</span>${data.ready ? window.HaloBodyWeatherVisuals.artwork(state.bodyWeather) : `<img src="${HALO_SYMBOL}" alt="">`}</div><h2>${esc(title)}</h2>${summary ? `<p>${esc(summary)}</p>` : ""}</section>${data.ready ? interpretationCorrectionCard() : ""}<section class="bw-action detail-action" aria-label="下一步">${data.ready ? `<div><span>今天可以怎么做</span><h2>${esc(action[0])}</h2><p>${esc(action[1])}</p></div>` : data.limited ? '<p>记录缺口不代表身体异常，已同步内容仍然保留。</p>' : ""}${buttons([main])}</section>${bodyWeatherEvidence(data)}${bodyWeatherTrendSection()}${bodyWeatherRecordLinks()}<section class="bw-more"><h2>再了解一点</h2><button type="button" class="bw-link-row" data-action="bw-pressure"><span>了解压力变化</span>${healthChevron()}</button><details class="bw-source"><summary><span>数据来源与说明</span>${healthChevron()}</summary><div><p>${data.hasRecords ? `Halo Ring · ${esc(healthDateLabel(data.date))}的记录` : "尚无可用的身体记录"}<br>${esc(syncText)}</p><p>${data.limited ? "夜间记录有缺口，暂不汇总整晚；已同步的活动片段可以查看。" : data.hasRecords ? "睡眠按醒来日期归档；活动仅统计已同步的部分。" : "没有收到数据时，不用示例数值代替你的记录。"}</p><p>你主动记下的感受会单独标注，不改动戒指测量。身体天气是日常参考，不是诊断。</p><button class="text-button" data-action="go:TOD-11">查看数据来源与质量</button><button class="text-button" data-action="go:DEV-10">查看连接与同步</button></div></details></section>${data.ready ? `<div class="bw-secondary-actions">${buttons([["分享这次状态", "go:TOD-10", "secondary"], ["和 Halo 聊聊", "bw-halo", "secondary"]])}</div>` : ""}<p class="health-overview-boundary">用于日常健康管理，不替代医疗诊断。</p></article>`;
+    return `<article class="bw-detail"><header class="health-overview-header"><button type="button" data-action="previous" aria-label="返回">${healthChevron("left")}</button><h1>身体天气</h1><button type="button" data-action="bw-help" aria-label="关于身体天气">i</button></header><p class="bw-record-date">${esc(dateText)}</p><section class="bw-hero detail-conclusion ${data.ready ? "ready" : "pending"}" data-weather="${data.ready ? esc(day?.id || state.bodyWeather) : "pending"}"><div class="bw-state"><span>${esc(status)}</span>${day ? window.TodayR17.detailSky(day) : data.ready ? window.HaloBodyWeatherVisuals.artwork(state.bodyWeather) : `<img src="${HALO_SYMBOL}" alt="">`}</div><h2>${esc(title)}</h2>${summary ? `<p>${esc(summary)}</p>` : ""}</section>${data.ready ? interpretationCorrectionCard() : ""}<section class="bw-action detail-action" aria-label="下一步">${data.ready ? `<div><span>今天可以怎么做</span><h2>${esc(action[0])}</h2><p>${esc(action[1])}</p></div>` : data.limited ? '<p>记录缺口不代表身体异常，已同步内容仍然保留。</p>' : ""}${buttons([main])}</section>${bodyWeatherEvidence(data)}${bodyWeatherTrendSection()}${bodyWeatherRecordLinks()}<section class="bw-more"><h2>再了解一点</h2><button type="button" class="bw-link-row" data-action="bw-pressure"><span>了解压力变化</span>${healthChevron()}</button><details class="bw-source"><summary><span>数据来源与说明</span>${healthChevron()}</summary><div><p>${data.hasRecords ? `Halo Ring · ${esc(healthDateLabel(data.date))}的记录` : "尚无可用的身体记录"}<br>${esc(syncText)}</p><p>${data.limited ? "夜间记录有缺口，暂不汇总整晚；已同步的活动片段可以查看。" : data.hasRecords ? "睡眠按醒来日期归档；活动仅统计已同步的部分。" : "没有收到数据时，不用示例数值代替你的记录。"}</p><p>你主动记下的感受会单独标注，不改动戒指测量。身体天气是日常参考，不是诊断。</p><button class="text-button" data-action="go:TOD-11">查看数据来源与质量</button><button class="text-button" data-action="go:DEV-10">查看连接与同步</button></div></details></section>${data.ready ? `<div class="bw-secondary-actions">${buttons([["分享这次状态", "go:TOD-10", "secondary"], ["和 Halo 聊聊", "bw-halo", "secondary"]])}</div>` : ""}<p class="health-overview-boundary">用于日常健康管理，不替代医疗诊断。</p></article>`;
   }
   function today(item) {
     if (item.id === "TOD-10") return stateShare.body();
@@ -3472,17 +3550,28 @@
     return map[item.id]?.() || generic(item);
   }
 
-  // One explicit review night. All durations, intervals and chart widths derive from this fixture.
-  // 00:02–07:18 = 436 minutes: 402 asleep + 34 awake; no fabricated multi-night trend.
+  // The review uses a single simulated night, never a generated historical trend.
   const SLEEP_STAGE_META = {
     light: { label: "浅睡", color: "#a4b39b", explanation: "浅睡是睡眠的正常组成部分，不等于没睡好。" },
     deep: { label: "深睡", color: "#526d5c", explanation: "深睡也叫慢波睡眠，通常在前半夜更多。" },
     rem: { label: "REM", color: "#90aebb", explanation: "快速眼动睡眠时大脑较活跃，梦常出现在这个阶段。" },
     awake: { label: "清醒", color: "#bb8d57", explanation: "睡眠周期之间可能短暂醒来，不一定每次都记得。" },
   };
-  function sleepReviewRecord() {
-    let minute = 2;
+  function sleepReviewRecord(date = state.healthDemoRecordDate) {
+    const day = date === state.healthDemoRecordDate ? r17Day() : null;
+    const target = day ? day.hours * 60 + day.minutes : 402;
+    // Keep the original 402-minute distribution. Round boundaries, not segments,
+    // so the chart, stage totals and the chosen day's duration agree exactly.
+    let minute = 2, original = 0, scaled = 0;
     const segments = [["light",24],["deep",34],["light",26],["rem",18],["awake",16],["light",40],["deep",40],["light",36],["rem",28],["awake",18],["light",54],["rem",30],["light",52],["rem",20]].map(([stage, duration]) => {
+      if (stage !== "awake") {
+        original += duration;
+        const boundary = Math.round(original * target / 402);
+        duration = boundary - scaled;
+        scaled = boundary;
+      } else if (day?.id === "active") {
+        duration -= 8; // Simulated 08:32 wake-up, before the 08:44 sync.
+      }
       const segment = { stage, duration, start: minute, end: minute + duration };
       minute += duration;
       return segment;
@@ -3522,7 +3611,7 @@
     const dated = date === state.healthDemoRecordDate;
     const available = active && dated && ["accumulating", "baseline", "interpretable"].includes(state.dataLifecycle);
     const limited = active && dated && state.dataLifecycle === "limited";
-    const record = sleepReviewRecord();
+    const record = sleepReviewRecord(date);
     const selected = SLEEP_STAGE_META[state.sleepStage] ? state.sleepStage : "all";
     const heading = sleepDateHeader(date);
     if (!available) {
@@ -3561,12 +3650,14 @@
   function energyDetailPage() {
     const data = energyDataState();
     const { date, active, dated, hasReading, canCompare, limited } = data;
-    const sleep = sleepReviewRecord();
-    const title = canCompare ? "接近平时" : !active ? "连接戒指，开始记录" : !dated ? "这一天还没有记录" : limited ? "记录还不完整" : hasReading ? "个人范围建立中" : "等待第一晚记录";
-    const description = canCompare ? (date === beijingDateKey() ? "今天先按计划，累了就歇一会儿。" : "这一晚的 HRV 和静息心率接近平时。") : !active ? "戴着戒指睡一晚，醒来后打开 App 同步。" : !dated ? "可以换个日期看看，已有记录不会受影响。" : limited ? "02:10–03:00 少了一段，暂不判断身体状态。" : hasReading ? "已有记录可以看，暂不与平时比较。" : "照常佩戴戒指，睡醒后同步。";
+    const day = hasReading && dated ? r17Day() : null;
+    const showReference = !day || day.id === "normal";
+    const sleep = sleepReviewRecord(date);
+    const title = day ? `精力 ${day.scores[1]} 分` : canCompare ? "接近平时" : !active ? "连接戒指，开始记录" : !dated ? "这一天还没有记录" : limited ? "记录还不完整" : hasReading ? "个人范围建立中" : "等待第一晚记录";
+    const description = day ? day.day : canCompare ? (date === beijingDateKey() ? "今天先按计划，累了就歇一会儿。" : "这一晚的 HRV 和静息心率接近平时。") : !active ? "戴着戒指睡一晚，醒来后打开 App 同步。" : !dated ? "可以换个日期看看，已有记录不会受影响。" : limited ? "02:10–03:00 少了一段，暂不判断身体状态。" : hasReading ? "已有记录可以看，暂不与平时比较。" : "照常佩戴戒指，睡醒后同步。";
     const next = !active ? ["连接 Halo Ring", "go:DEV-01", "secondary"] : !dated && state.dataLifecycle !== "none" ? ["查看最近记录", "energy-date:latest", "secondary"] : hasReading ? ["查看建立进度", "go:HLT-00", "text-button"] : ["查看连接与同步", "go:DEV-10", "secondary"];
-    const signals = !hasReading ? "" : `<section class="energy-evidence"><h2>${canCompare ? "这次参考了什么" : "已有的夜间记录"}</h2><div class="energy-evidence-panel"><section class="energy-hrv"><div class="energy-signal-row"><span class="energy-signal-icon" aria-hidden="true">${domainIcon("energy")}</span><span class="energy-signal-label"><strong>夜间 HRV</strong><small>戒指估算</small></span><span class="energy-signal-value"><b>42</b><small>ms</small><em>${canCompare ? "接近平时" : "暂不比较"}</em></span></div>${canCompare ? '<div class="energy-comparison" role="img" aria-label="HRV 与个人平时相比：接近平时。这里显示状态类别，不是评分或医学正常范围。"><span>比平时低</span><span class="is-current"><i aria-hidden="true"></i>接近平时</span><span>比平时高</span></div>' : ""}</section><div class="energy-signal-row"><span class="energy-signal-icon" aria-hidden="true">${domainIcon("heart")}</span><span class="energy-signal-label"><strong>夜间静息心率</strong><small>${canCompare ? "接近平时" : "暂不比较"}</small></span><span class="energy-signal-value"><b>58</b><small>次/分</small></span></div><button type="button" class="energy-signal-row energy-sleep-link" data-action="energy-open-sleep"><span class="energy-signal-icon" aria-hidden="true">${domainIcon("sleep")}</span><span class="energy-signal-label"><strong>睡眠</strong><small>清醒 ${sleep.awakenings} 次 · 共 ${sleep.totals.awake} 分钟</small></span><span class="energy-sleep-duration">${sleepDuration(sleep.asleep)}</span>${healthChevron()}</button></div><p class="energy-context-note">身体能量不只看 HRV，也要结合睡眠和你的感受。</p></section>`;
-    return `<article class="energy-detail ${!hasReading ? "health-dated-empty" : ""}">${healthDetailDateHeader("身体能量", date, "energy")}<section class="energy-status"><img src="${HALO_SYMBOL}" alt="" width="40" height="48"><h2>${title}</h2><p>${description}</p>${canCompare ? "" : buttons([next])}</section>${signals}<div class="sleep-disclosures energy-disclosures"><section class="education-section">${hrvExplainer(data)}</section><details><summary>数据来源与说明${healthChevron()}</summary><div><p>${esc(healthDateLabel(date))} · Halo Ring</p><p>${hasReading ? `夜间 HRV 为戒指估算。静息心率和睡眠来自同一晚记录，已于 ${esc(healthDateLabel(date))} 08:44 同步。` : limited ? "这一晚记录有缺口，未用缺失片段推算整晚结果。" : !active ? "当前未连接戒指，未展示任何个人健康数值。" : "这一天还没有可用夜间记录。"}</p><p>只与同一种测量条件下的个人记录比较，不用别人的数字作标准。</p><p>身体能量是日常状态参考，不是剩余电量，也不能代替疾病诊断。</p>${buttons([["查看连接与同步", active ? "go:DEV-10" : "go:DEV-01", "text-button"]])}</div></details>${energyRecordDisclosure()}</div>${buttons([["去夜间放松", "go:NIG-01", "primary"]])}<p class="health-overview-boundary">用于日常健康管理，不替代医疗诊断。</p></article>`;
+    const signals = !hasReading ? "" : `<section class="energy-evidence"><h2>${canCompare ? "这次参考了什么" : "已有的夜间记录"}</h2><div class="energy-evidence-panel"><section class="energy-hrv"><div class="energy-signal-row"><span class="energy-signal-icon" aria-hidden="true">${domainIcon("energy")}</span><span class="energy-signal-label"><strong>夜间 HRV</strong><small>戒指估算</small></span><span class="energy-signal-value"><b>${day?.hrv ?? 42}</b><small>ms</small><em>${canCompare && showReference ? "接近平时" : "暂不比较"}</em></span></div>${canCompare && showReference ? '<div class="energy-comparison" role="img" aria-label="HRV 与个人平时相比：接近平时。这里显示状态类别，不是评分或医学正常范围。"><span>比平时低</span><span class="is-current"><i aria-hidden="true"></i>接近平时</span><span>比平时高</span></div>' : ""}</section>${showReference ? `<div class="energy-signal-row"><span class="energy-signal-icon" aria-hidden="true">${domainIcon("heart")}</span><span class="energy-signal-label"><strong>夜间静息心率</strong><small>${canCompare ? "接近平时" : "暂不比较"}</small></span><span class="energy-signal-value"><b>58</b><small>次/分</small></span></div>` : ""}<button type="button" class="energy-signal-row energy-sleep-link" data-action="energy-open-sleep"><span class="energy-signal-icon" aria-hidden="true">${domainIcon("sleep")}</span><span class="energy-signal-label"><strong>睡眠</strong><small>清醒 ${sleep.awakenings} 次 · 共 ${sleep.totals.awake} 分钟</small></span><span class="energy-sleep-duration">${sleepDuration(sleep.asleep)}</span>${healthChevron()}</button></div><p class="energy-context-note">身体能量不只看 HRV，也要结合睡眠和你的感受。</p></section>`;
+    return `<article class="energy-detail ${!hasReading ? "health-dated-empty" : ""}">${healthDetailDateHeader(day ? "精力" : "身体能量", date, "energy")}<section class="energy-status"><img src="${HALO_SYMBOL}" alt="" width="40" height="48"><h2>${title}</h2><p>${description}</p>${canCompare ? "" : buttons([next])}</section>${signals}<div class="sleep-disclosures energy-disclosures"><section class="education-section">${hrvExplainer(day ? {} : data)}</section><details><summary>数据来源与说明${healthChevron()}</summary><div><p>${esc(healthDateLabel(date))} · Halo Ring</p><p>${hasReading ? `夜间 HRV 为戒指估算，与睡眠来自同一晚记录，已于 ${esc(healthDateLabel(date))} 08:44 同步。` : limited ? "这一晚记录有缺口，未用缺失片段推算整晚结果。" : !active ? "当前未连接戒指，未展示任何个人健康数值。" : "这一天还没有可用夜间记录。"}</p><p>只与同一种测量条件下的个人记录比较，不用别人的数字作标准。</p><p>身体能量是日常状态参考，不是剩余电量，也不能代替疾病诊断。</p>${buttons([["查看连接与同步", active ? "go:DEV-10" : "go:DEV-01", "text-button"]])}</div></details>${energyRecordDisclosure()}</div>${buttons([["去夜间放松", "go:NIG-01", "primary"]])}<p class="health-overview-boundary">用于日常健康管理，不替代医疗诊断。</p></article>`;
   }
   function activityRecordDate() { return state.healthDetailContext?.route === "TOD-07" ? state.healthDetailContext.date : beijingDateKey(); }
   function activityUpdatedLabel(date) {
@@ -3720,13 +3811,15 @@
   }
   function activityDetailPage() {
     const { date, active, dated, hasReading, limited } = activityDataState();
+    const day = hasReading && dated ? r17Day() : null;
+    const steps = day?.steps ?? 4862;
     const walking = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m7 13 1-4 4-2 4 4 4 1M12 8l-1 6 4 3 1 5M11 14l-4 8"/></svg>';
     const flame = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 5-6 6-6 12a6 6 0 0 0 12 0c0-3-2-5-2-5 0 3-2 4-2 4 1-5-2-11-2-11Z"/><path d="M12 14c0 3-3 3-2 6m3 1c2-2 0-4 0-4"/></svg>';
     const missingTitle = !active ? "连接戒指，开始记录活动" : "这一天还没有活动记录";
     const missingText = !active ? "戴上戒指，日常走动也会留下记录。" : "暂无记录不等于没有活动，可以换个日期看看。";
     const next = !active ? ["连接 Halo Ring", "go:DEV-01", "primary"] : !dated && state.dataLifecycle !== "none" ? ["查看最近记录", "activity-date:latest", "primary"] : ["查看连接与同步", "go:DEV-10", "primary"];
     const summary = hasReading
-      ? `<section class="activity-summary"><span class="activity-summary-icon" aria-hidden="true">${walking}</span><p>已同步步数</p><div class="activity-step-count" aria-label="已同步4862步"><strong>4,862</strong><span>步</span></div>${activitySyncControls(true, date)}</section><section class="activity-calories"><span class="activity-calorie-icon">${flame}</span><span><strong>活动消耗</strong><small>戒指估算</small></span><span class="activity-calorie-value"><b>284</b><small>千卡</small></span></section>${limited ? '<p class="activity-partial">目前只有已同步片段，不代表全天活动。</p>' : ""}`
+      ? `<section class="activity-summary"><span class="activity-summary-icon" aria-hidden="true">${walking}</span><p>已同步步数</p><div class="activity-step-count" aria-label="已同步${steps}步"><strong>${steps.toLocaleString("zh-CN")}</strong><span>步</span></div>${activitySyncControls(true, date)}</section>${!day || day.id === "normal" ? `<section class="activity-calories"><span class="activity-calorie-icon">${flame}</span><span><strong>活动消耗</strong><small>戒指估算</small></span><span class="activity-calorie-value"><b>284</b><small>千卡</small></span></section>` : ""}${limited ? '<p class="activity-partial">目前只有已同步片段，不代表全天活动。</p>' : ""}`
       : `<section class="sleep-empty"><span class="sleep-empty-icon" aria-hidden="true">${walking}</span><h2>${missingTitle}</h2><p>${missingText}</p></section>${active ? activitySyncControls(false, date) : ""}${buttons([next])}`;
     const source = hasReading ? `来自 Halo Ring · ${esc(healthDateLabel(date))}<br>更新于 ${esc(activityUpdatedLabel(date))}` : !active ? "连接戒指后，这里会显示活动记录。" : "这一天还没有可用的活动记录。";
     return `<article class="activity-detail ${hasReading ? "" : "health-dated-empty"}">${healthDetailDateHeader("活动", date, "activity")}${summary}<div class="sleep-disclosures activity-disclosures">${activityRecordDisclosure()}<button type="button" class="activity-energy-link" data-action="activity-open-energy"><span>身体能量<small>${date === beijingDateKey() ? "看看今天的身体状态" : "看看这一天的身体状态"}</small></span>${healthChevron()}</button><details class="activity-source" data-activity-section="source"><summary>数据来源与说明${healthChevron()}</summary><div><p>${source}</p><p>尚未同步的活动可能未计入，未佩戴时也可能少记。</p><p>步数不能反映所有类型的活动，活动消耗为估算值，仅作日常参考。</p>${buttons([["查看连接与同步", active ? "go:DEV-10" : "go:DEV-01", "text-button"]])}</div></details></div><p class="health-overview-boundary">用于日常健康管理，不替代医疗诊断。</p></article>`;
@@ -3929,14 +4022,13 @@
     const records = state.subjectiveRecords.filter(record => record.category !== "rhythm").slice().sort((a, b) => String(b.occurredAt || "").localeCompare(String(a.occurredAt || "")));
     return `<article class="oxygen-detail" data-oxygen-mode="${state.oxygenMode}">${healthDetailDateHeader("血氧", date, "oxygen")}${date !== beijingDateKey() ? '<button type="button" class="oxygen-today" data-action="oxygen-date:today">回到今天</button>' : ""}${oxygenModeControls()}<div class="oxygen-summary-layout${state.oxygenMode === "day" && oxygenDayModel().latest ? " has-reading" : ""}">${summary}${oxygenMeasurementEntry()}</div>${oxygenPlotBody(model)}<button type="button" class="oxygen-safety-link" data-action="oxygen-help"><span>读数或身体感觉不对时</span>${healthChevron()}</button>${active && state.oxygenMode === "night" ? `<section class="oxygen-related"><button type="button" class="heart-record-entry" data-action="oxygen-open-sleep"><span><strong>这一晚的睡眠</strong><small>${nightLabel}</small></span>${healthChevron()}</button><button type="button" class="heart-record-entry" data-action="oxygen-open-respiration"><span><strong>这一晚的呼吸率</strong><small>每分钟呼吸次数，与血氧不同</small></span>${healthChevron()}</button></section>` : ""}<div class="sleep-disclosures oxygen-disclosures"><details><summary>如何理解血氧${healthChevron()}</summary><div><p>血氧饱和度（SpO₂）是血液携氧情况的一个指标，用百分比表示。</p><p>白天和睡眠时都可以有血氧记录。读数旁的时间说明它是什么时候测得的，不代表此刻的血氧。单次读数与睡眠期间的平均值分开看。</p><p>佩戴松紧、手部活动、皮肤温度和肤色等都可能影响光学测量。不要只凭一个数字判断身体状况。</p></div></details></div><section class="heart-journal oxygen-journal"><button type="button" class="heart-record-entry" data-action="record-new"><span><strong>${recordLabel}</strong><small>用户记录 · 按保存时间记录</small></span>${healthChevron()}</button><details class="heart-records"><summary><span>我的感受记录<small>${records.length ? `共 ${records.length} 条 · 不限日期` : "还没有保存过记录"}</small></span>${healthChevron()}</summary><div class="energy-user-records">${records.slice(0, 3).map(record => `<button type="button" data-action="record-detail:${esc(record.id)}"><span>${esc(record.label)}<small>${esc(record.occurredAt ? recordDateTime(record.occurredAt) : "未记录时间")} · 用户记录</small></span>${healthChevron()}</button>`).join("") || '<p>想记的时候，点上方“记下此刻感受”。</p>'}${records.length > 3 ? buttons([["查看全部记录", "bw-records", "text-button"]]) : ""}${state.recordEditDraft ? buttons([["继续上次未保存的修改", `record-edit:${state.recordEditDraft.id}`, "text-button"]]) : ""}</div></details></section><div class="sleep-disclosures oxygen-disclosures"><details><summary>数据来源与说明${healthChevron()}</summary><div><p>${state.oxygenMode === "day" ? `${esc(healthDateLabel(date))} · 按采集时间查看` : `${esc(healthDateLabel(date))}醒来的这一晚 · 睡眠平均`}</p><p>当日记录区分自动记录和主动测量，按北京时间归档。睡眠血氧按醒来日期查看；主动测量不计入睡眠平均。缺失或质量不足的记录留空，不按零计算。</p><p>示例仅用于体验交互，不代表你的实际测量结果。是否提供血氧记录，以设备确认支持的功能为准。</p>${buttons([[active ? "查看连接与同步" : "连接 Halo Ring", active ? "go:DEV-10" : "go:DEV-01", "text-button"], ...(active ? [["查看设备信息", "go:DEV-11", "text-button"]] : [])])}</div></details></div><p class="health-overview-boundary">用于日常健康管理，不替代医疗诊断。明显不适时不要等待下一次记录。</p></article>`;
   }
-  // Metrics use dated fixtures; respiration and oxygen own explicitly dated nightly series.
+  // Metrics use dated fixtures. Each nightly series owns its dates and gaps.
   const HEALTH_OVERVIEW_ITEMS = [
     { key: "sleep", title: "睡眠", route: "TOD-05", icon: "sleep", detail: "昨晚", value: "6小时42分" },
     { key: "energy", title: "身体能量", route: "TOD-06", icon: "body", detail: "今日状态", value: "接近平时" },
     { key: "activity", title: "活动", route: "TOD-07", icon: "activity", detail: "今日步数", value: "4,862", unit: "步" },
     { key: "heart", title: "心率", route: "HLT-01", icon: "heart", detail: "最近一次 · 08:38", value: "72", unit: "次/分" },
-    { key: "hrv", title: "HRV", route: "TOD-06", icon: "energy", detail: "夜间估算", value: "42", unit: "ms" },
-    { key: "breath", title: "呼吸率", route: "HLT-02", icon: "breath", detail: "夜间平均", value: "15.2", unit: "次/分" },
+    { key: "hrv", title: "HRV", route: "HLT-07", icon: "energy", detail: "夜间估算", unit: "ms" },
     { key: "oxygen", title: "血氧", route: "HLT-05", icon: "oxygen", detail: "夜间平均", value: "98", unit: "%" },
     { key: "temperature", title: "皮肤温度", route: "HLT-06", icon: "temperature", detail: "相对平时", value: "+0.2", unit: "°C" },
   ];
@@ -3949,9 +4041,58 @@
     const text = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric" }).format(new Date(`${date}T12:00:00+08:00`));
     return `${date === beijingDateKey() ? "今天 · " : date.slice(0, 4) !== beijingDateKey().slice(0, 4) ? `${date.slice(0, 4)}年` : ""}${text}`;
   }
+  function hrvDateOffset(date, days) {
+    if (!validHealthDate(date)) return "";
+    const offset = new Date(`${date}T12:00:00Z`);
+    offset.setUTCDate(offset.getUTCDate() + days);
+    return offset.toISOString().slice(0, 10);
+  }
+  function hrvNightSeries() {
+    const anchor = state.healthDemoRecordDate;
+    if (todayHealthRestricted() || !isHardwareActive() || !validHealthDate(anchor) || !["accumulating", "baseline", "interpretable"].includes(state.dataLifecycle)) return new Map();
+    // Additional readings are synthetic and stay within the filled team demo.
+    const demo = window.HALO_TEAM_DEMO;
+    const filledDemo = demo?.simulated && ["full", "studio-live"].includes(demo.scene) && state.authPhone === "13900000000" && state.agreementAcceptance?.simulated && state.dataLifecycle === "interpretable";
+    const entries = [[0, r17Day()?.hrv ?? 42]];
+    if (filledDemo) entries.push([-1, 45], [-3, 39], [-4, 44], [-6, 46]);
+    return new Map(entries.map(([offset, value]) => [hrvDateOffset(anchor, offset), value]).filter(([date]) => validHealthDate(date)));
+  }
+  function hrvEmptyReason(date) {
+    if (todayHealthRestricted()) return "privacy";
+    if (!isHardwareActive()) return "unbound";
+    return date === state.healthDemoRecordDate && state.dataLifecycle === "limited" ? "limited" : "none";
+  }
+  function hrvRecordDate() {
+    const context = state.healthDetailContext;
+    return context?.route === "HLT-07" && validHealthDate(context.date) ? context.date : beijingDateKey();
+  }
+  function selectHrvDate(date) {
+    if (state.current !== "HLT-07" || !state.signedIn || !validHealthDate(date)) return;
+    state.healthDetailContext = { date, metric: "hrv", route: "HLT-07", source: state.healthDetailContext?.source };
+    render();
+    screen.scrollTop = 0;
+    capturePageView();
+    persistAppProgress();
+  }
+  function hrvDetailPage() {
+    const date = hrvRecordDate(), series = hrvNightSeries();
+    const history = series.size ? Array.from({ length: 7 }, (_, i) => hrvDateOffset(state.healthDemoRecordDate, -i)).filter(validHealthDate).map(day => ({
+      date: day, label: healthDateLabel(day), value: series.get(day) ?? null, selected: day === date
+    })) : [];
+    const reason = series.has(date) ? null : hrvEmptyReason(date);
+    return window.HaloHrvHistoryPage.render({
+      header: healthDetailDateHeader("夜间 HRV", date, "hrv"),
+      dateLabel: healthDateLabel(date), value: series.get(date) ?? null, reason, history,
+      explain: reason === "privacy" ? "" : hrvExplainer(), esc
+    });
+  }
   function healthOverviewReading(item, date = state.healthSelectedDate) {
     if (date !== beijingDateKey()) item = { ...item, detail: item.detail.replace("今日", "当日").replace("昨晚", "前一晚") };
     const empty = (detail, value = "—") => ({ ...item, detail, value, unit: "", empty: true });
+    if (item.key === "hrv") {
+      const value = hrvNightSeries().get(date);
+      return Number.isFinite(value) ? { ...item, value: String(value), detail: "夜间估算 · 示例数据" } : empty({ privacy: "资料处理中", unbound: "连接后开始记录", limited: "夜间记录有缺口", none: "暂无记录" }[hrvEmptyReason(date)]);
+    }
     if (item.key === "temperature") {
       const data = temperatureDataModel(date), value = data.selected.value;
       return Number.isFinite(value) ? { ...item, value: window.HALO_TEMPERATURE_TREND.formatValue(value), detail: "夜间相对平时 · 示例数据" } : empty({ baseline: "个人温度基线建立中", quality: "这一晚记录不完整", unknown: "功能待确认", unsupported: "当前戒指不支持", unbound: "连接后开始记录", privacy: "数据处理中" }[data.selected.reason] || "暂无记录");
@@ -3960,10 +4101,6 @@
     if (item.key === "oxygen") {
       const model = oxygenDayModel(date);
       return model.latest ? { ...item, value: String(model.latest.value), detail: `最近一次 · ${model.latest.time} · ${model.latest.kind === "manual" ? "主动测量" : "自动记录"}` } : empty({ unknown: "功能待确认", unsupported: "当前设备不支持", off: "自动记录未开启", quality: "当天自动记录不足" }[model.reason] || "暂无记录");
-    }
-    if (item.key === "breath") {
-      const reading = respirationDataModel(date).selected;
-      return Number.isFinite(reading.value) ? { ...item, value: reading.value.toFixed(1), detail: "夜间平均 · 示例数据" } : empty(date === state.healthDemoRecordDate && state.dataLifecycle === "limited" ? "夜间记录有缺口" : "暂无记录");
     }
     if (date !== state.healthDemoRecordDate || state.dataLifecycle === "none") return empty("暂无记录");
     if (item.key === "heart") {
@@ -3974,8 +4111,12 @@
     if (state.dataLifecycle !== "interpretable") {
       if (item.key === "energy") return empty("个人范围尚未建立", "积累中");
       if (item.key === "temperature") return empty("等待建立个人范围", "已有记录");
-      return { ...item, detail: state.dataLifecycle === "limited" ? "已同步片段" : item.key === "hrv" ? "夜间估算 · 暂不比较" : item.detail };
+      return { ...item, detail: state.dataLifecycle === "limited" ? "已同步片段" : item.detail };
     }
+    const day = r17Day();
+    if (day && item.key === "sleep") return { ...item, value: sleepDuration(day.hours * 60 + day.minutes) };
+    if (day && item.key === "activity") return { ...item, value: day.steps.toLocaleString("zh-CN") };
+    if (day && item.key === "energy") return { ...item, title: "精力", value: `${day.scores[1]} 分`, detail: "今日评分 · 示例数据" };
     return item;
   }
   function healthChevron(direction = "right") {
@@ -4001,10 +4142,12 @@
   }
   function healthOverviewPage() {
     const date = state.healthSelectedDate;
-    const hasDate = date === state.healthDemoRecordDate || Number.isFinite(respirationDataModel(date).selected.value) || Boolean(oxygenDayModel(date).latest);
+    const hasOtherDate = date === state.healthDemoRecordDate || Boolean(oxygenDayModel(date).latest);
+    const hrvOnly = !hasOtherDate && hrvNightSeries().has(date);
+    const hasDate = hasOtherDate || hrvOnly;
     const active = isHardwareActive();
     const hasRecords = active && hasDate && state.dataLifecycle !== "none";
-    const status = !active ? "尚未连接 Halo Ring" : !hasRecords ? "暂无同步记录" : state.dataLifecycle === "limited" ? "部分记录尚未同步" : `更新于 ${date === beijingDateKey() ? "" : `${healthDateLabel(date)} `}08:44`;
+    const status = !active ? "尚未连接 Halo Ring" : !hasRecords ? "暂无同步记录" : state.dataLifecycle === "limited" ? "部分记录尚未同步" : hrvOnly ? "有 HRV 记录 · 示例数据" : `更新于 ${date === beijingDateKey() ? "" : `${healthDateLabel(date)} `}08:44`;
     const guide = !active ? { title: state.membershipHardwareState === "unbound-retained" ? "连接戒指，继续记录" : "连接戒指，开始记录", body: "睡眠和日常身体记录会在这里显示。", label: "连接 Halo Ring", action: "go:DEV-01" }
       : !hasDate ? { title: "这一天还没有记录", body: "已保存的其他日期记录不会受影响。", label: state.dataLifecycle === "none" ? "回到今天" : "查看最近记录", action: state.dataLifecycle === "none" ? "health-date:today" : "health-date:latest" }
       : state.dataLifecycle === "none" ? { title: "等待第一份记录", body: "戴着戒指睡一晚，醒来后打开 App 同步。", label: "查看连接与同步", action: "go:DEV-10" }
@@ -4041,6 +4184,7 @@
   const nightFade = window.createHaloNightFade({ state, active: isHardwareActive, playlist: nightPlaylist, esc, screen, write: writeNotificationProgress, render, go, capture: capturePageView, persist: persistAppProgress });
   const nightHome = window.createHaloNightCombo({ state, playlist: nightPlaylist, active: isHardwareActive, position: nightPosition, esc, symbol: HALO_SYMBOL_IVORY, icon: domainIcon, chevron: healthChevron, render, go, write: writeNotificationProgress, screen, track: trackPrototypeEvent, finish: () => handleAction("night-end"), supportEntry: nightSupport.entry, pendingSnooze: nightWake.pendingSnooze });
   function night(item) {
+    if (item.id === "NIG-00") return window.HaloDongjingPage.render({ header: head(item, "放松与活动"), studio: studioHomePage({ embedded: true }) });
     if (item.id === "NIG-01") return nightHome.body();
     if (item.id === "NIG-02") return nightHome.detail();
     if (item.id === "NIG-03") return nightHome.library();
@@ -4120,7 +4264,7 @@
     if (kind === "feeling" && (source.text || source.recordId)) return { kind, label: `用户记录 · ${String(source.text || "此刻感受").split(" · ")[0].slice(0, 24)}`, title: "这份感受" };
     if (kind === "rhythm") return { kind, label: `用户记录 · ${Number(source.date?.slice(5, 7))}月${Number(source.date?.slice(8, 10))}日`, title: "这一天的感受" };
     if (kind === "correction" && activeWeatherCorrection()) return { kind, label: "用户反馈 · 我的纠正", title: "你补充的感受" };
-    if (kind === "inspiration") return { kind, label: "今日灵感 · 文化参考", title: "今日灵感" };
+    if (kind === "inspiration") return { kind, label: "今日灵感 · 穿搭", title: "今日灵感" };
     return null;
   }
   function haloSourceChip() {
@@ -4129,22 +4273,8 @@
     return `<div class="hal-source-chip" data-source-kind="${esc(source.kind)}"><button data-action="halo-source-details" aria-label="查看参考来源：${esc(source.label)}">${esc(source.label)}</button><button class="hal-source-remove" data-action="halo-remove-source" aria-label="移除本次参考来源">${haloUiIcon("close")}</button></div>`;
   }
   function haloHomePage() {
-    const hasChat = state.chat.length > 0;
-    const source = haloVisibleSource();
-    const locked = ["paused", "archived"].includes(state.conversationStatus);
-    const prompts = source?.kind === "inspiration"
-      ? ["今天的颜色怎么穿？", "怎么把它用在今天？", "先听我说一会儿"]
-      : source?.kind === "feeling" || source?.kind === "correction"
-      ? ["陪我梳理这份感受", "想找一段睡前放松", "先听我说一会儿"]
-      : source?.kind === "body" ? ["帮我读懂今天的状态", "想找一段睡前放松", "先听我说一会儿"]
-      : source?.kind === "rhythm" ? ["帮我梳理这一天的感受", "想找一段睡前放松", "先听我说一会儿"]
-      : ["陪我梳理今天的安排", "想找一段睡前放松", "先听我说一会儿"];
-    const suggestions = `<div class="hal-starters">${prompts.map(text => `<button data-action="ask:${esc(text)}"><span>${esc(text)}</span>${haloUiIcon("arrow")}</button>`).join("")}</div>`;
-    const greeting = `<section class="hal-empty"><img class="hal-welcome-ip" src="${HALO_IP_DEFAULT}" alt="Halo 日常小花团" width="140" height="140"><h2>想聊点什么？</h2><p>${source && source.kind !== "body" ? "你带来的内容已在这里，可以接着说。" : "说说今天，或从一个小问题开始。"}</p>${haloSourceChip()}${suggestions}${haloJourneyNudge()}</section>`;
-    const messages = `<div class="hal-thread-heading"><img src="${HALO_IP_DEFAULT}" alt="" width="32" height="32"><span>${source ? `正在聊：${esc(source.title)}` : "这次对话"}</span></div>${haloSourceChip()}<div id="chat-messages" class="hal-messages" role="log" aria-label="对话消息">${state.chat.map(message => message.role === "user" ? `<div class="message user">${esc(message.text)}</div>` : `<article class="hal-reply"><img class="hal-reply-avatar" src="${HALO_IP_DEFAULT}" alt="Halo" width="30" height="30"><div class="hal-reply-content"><div class="message halo">${esc(message.text)}</div>${message.action?.route === "NIG-01" && !message.safety ? `<button class="hal-reply-action" data-action="go:NIG-01"><span>${esc(message.action.label || "去选一段放松内容")}</span>${haloUiIcon("arrow")}</button>` : ""}${message.safety ? haloSafetySupport() : ""}</div></article>`).join("")}</div>`;
-    const quota = !isHardwareActive() ? `今天还可聊 ${Math.max(0, 10 - ensureHaloQuota().used)} 条` : !hasBodyContext() ? "暂不参考身体状态" : "";
-    if (window.HaloHomeUIPreview) return window.HaloHomeUIPreview.render({ hasChat, source, locked, status: state.conversationStatus, prompts, journey: haloJourneyNudge(), headerActions: haloHeaderActions(), messages, sourceChip: haloSourceChip(), composer: haloComposer("想说什么，都可以写在这里…"), quota, ip: HALO_IP_DEFAULT, esc });
-    return `<section class="hal-chat-page ${hasChat ? "is-conversation" : "is-empty"}" aria-label="Halo 对话"><header class="hal-chat-header"><h1>Halo</h1><div class="hal-header-actions">${haloHeaderActions()}</div></header><div class="hal-chat-scroll">${hasChat ? messages : greeting}</div><footer class="hal-chat-footer">${locked ? `<div class="hal-conversation-state"><span>${state.conversationStatus === "paused" ? "这次对话已暂停" : "这次对话已归档"}</span><button data-action="halo-resume-active">继续对话</button></div>` : ""}<div class="hal-composer-meta"><span>${quota}</span><button data-action="halo-usage">使用说明</button></div>${haloComposer()}<p class="hal-ai-note">AI 回答仅供参考</p></footer></section>`;
+    // HAL-01 content is mounted by halo20; keep the shared composer and tab layout.
+    return `<section class="hal-chat-page h20" aria-label="Halo 对话"><header class="hal-chat-header"><h1>Halo</h1><div class="hal-header-actions">${haloHeaderActions()}</div></header><div class="hal-chat-scroll"></div><footer class="hal-chat-footer">${haloComposer()}</footer></section>`;
   }
   function haloMemoryPage(item) {
     const correction = activeWeatherCorrection();
@@ -4196,8 +4326,9 @@
     state.rhythmMonth = state.rhythmMonth || state.selectedRhythmDate.slice(0, 7);
     state.tabStacks = state.tabStacks && typeof state.tabStacks === "object" ? state.tabStacks : {};
     state.pageViews = state.pageViews && typeof state.pageViews === "object" ? state.pageViews : {};
-    for (const tab of ["TOD-01", "NIG-01", "HAL-01", "RHY-01", "MY-01"]) {
-      state.tabStacks[tab] = Array.isArray(state.tabStacks[tab]) ? state.tabStacks[tab].filter(id => pages.some(page => page.id === id) && tabForRoute(id) === tab) : [tab];
+    for (const tab of TAB_ROOTS) {
+      const previous = Array.isArray(state.tabStacks[tab]) ? state.tabStacks[tab].filter(id => id !== tab && pages.some(page => page.id === id) && tabForRoute(id) === tab) : [];
+      state.tabStacks[tab] = [tab, ...previous];
     }
   }
   function rhythmSettingsValid(settings = state.rhythmSettings) {
@@ -4271,14 +4402,39 @@
     const pointsPaused = assets.pending > 0;
     const records = studioHomeRecords();
     const recent = records.find(entry => entry.status.rank < 8) || records[0];
+    const nickname = state.profile.nickname?.trim() || "Halo 用户";
+    const points = assets.points == null ? "—" : assets.points.toLocaleString("zh-CN");
     const row = (icon, label, action, detail = "", meta = "") => `<button type="button" class="my-home-row" data-action="${esc(action)}"><span class="my-home-icon">${myHomeIcon(icon)}</span><span class="my-home-row-copy"><strong>${esc(label)}</strong>${detail ? `<small>${esc(detail)}</small>` : ""}</span>${meta ? `<span class="my-home-row-meta">${esc(meta)}</span>` : ""}${myHomeIcon("chevron")}</button>`;
-    return `<section class="my-home" aria-label="我的"><header class="my-home-header"><h1>我的</h1><button type="button" data-action="go:HELP-03" aria-label="联系客服">${myHomeIcon("support")}<span>客服</span></button></header>
-      <button type="button" class="my-home-profile" data-action="go:ACC-01"><span class="my-home-avatar" aria-hidden="true">H</span><span><strong>${esc(state.profile.nickname || "Halo 用户")}</strong><small>个人资料</small></span>${myHomeIcon("chevron")}</button>
-      <button type="button" class="my-home-device" data-action="${device.action || `go:${device.route}`}"><img src="${HALO_SYMBOL}" alt=""><span><strong>我的 Halo Ring</strong><small>${esc(device.label)}</small></span>${myHomeIcon("chevron")}</button>
-      <section class="my-home-member" aria-label="会员账户"><button type="button" class="my-home-member-heading" data-action="go:MEM-01"><span><strong>${esc(assets.level)}</strong><small>${growth}</small></span><span class="my-home-member-more">会员中心${myHomeIcon("chevron")}</span></button><div class="my-home-member-actions"><button type="button" data-action="go:MEM-04">${myHomeIcon("task")}<span>会员任务</span></button><button type="button" class="my-home-points" data-action="go:PTS-01" aria-label="Halo Points，可用 ${esc((assets.points === null ? "—" : assets.points.toLocaleString()))}${pointsPaused ? '，使用暂时暂停' : ''}"><strong>${esc((assets.points === null ? "—" : assets.points.toLocaleString()))}</strong><span>Points</span>${pointsPaused ? '<small>使用暂时暂停</small>' : ''}</button><button type="button" data-action="go:MEM-07">${myHomeIcon("gift")}<span>会员权益</span></button></div></section>
-      <section class="my-home-section" aria-label="我的券包"><div class="my-home-list">${row("ticket", "优惠券与兑换券", "go:MY-02", "折扣、满减与体验兑换")}</div></section>
-      <section class="my-home-section" aria-labelledby="my-orders-heading"><h2 id="my-orders-heading">订单与体验</h2><div class="my-home-list">${row("bag", "我的订单", "go:SEL-10", "", "全部订单")}${row("calendar", "Halo Studio", "go:STU-08", "预约与体验", recent?.status.label || "暂无预约")}</div></section>
-      <section class="my-home-section" aria-labelledby="my-services-heading"><h2 id="my-services-heading">更多服务</h2><div class="my-home-list">${row("bag", "Halo Select", "go:SEL-01", "选购好物")}${row("people", "邀请朋友", "go:REF-01", "推荐与奖励")}${row("advisor", advisor[0], `go:${advisor[2]}`, advisor[1])}</div></section>
+    return `<section class="my-home" aria-label="我的">
+      <div class="my-shore">
+        <svg class="my-shore-art" viewBox="0 0 390 238" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="my-water" x2="0" y2="1"><stop stop-color="#b6d0c8"/><stop offset="1" stop-color="#e7f0eb"/></linearGradient>
+            <linearGradient id="my-mist"><stop stop-color="#e2eee8"/><stop offset=".42" stop-color="#e2eee8" stop-opacity=".82"/><stop offset=".7" stop-color="#e2eee8" stop-opacity="0"/></linearGradient>
+          </defs>
+          <path fill="#c7dcd2" d="M0 148Q52 103 117 126T227 117C261 98 264 113 290 105S328 79 352 88Q365 94 390 78V159H0Z"/>
+          <path fill="#a5c3b8" d="M160 152Q198 119 233 129T300 122Q320 109 341 109T390 96V154Z"/>
+          <path fill="#709c90" opacity=".78" d="M288 149Q309 138 326 138C346 138 351 123 377 120L390 116V154Z"/>
+          <path fill="url(#my-water)" d="M0 149H390V238H0Z"/>
+          <path fill="#82a99d" opacity=".38" d="M305 149H390V172L361 162L370 161L341 158L350 157Z"/>
+          <path fill="none" stroke="#fffcee" stroke-width="1.4" stroke-linecap="round" opacity=".85" d="M192 151h101m-39 4h40m-24 4h10m-31 4h24m-46 8h78m16-16h18m-1 12h22"/>
+          <path fill="url(#my-mist)" d="M0 0H390V238H0Z"/>
+        </svg>
+        <header class="my-home-header"><h1>我的</h1><button type="button" data-action="go:HELP-03" aria-label="联系客服">${myHomeIcon("support")}<span>客服</span></button></header>
+        <button type="button" class="my-home-profile" data-action="go:ACC-01"><span class="my-home-avatar" aria-hidden="true">${esc(Array.from(nickname)[0])}</span><span><strong>${esc(nickname)}</strong><small>个人资料${myHomeIcon("chevron")}</small></span></button>
+        <button type="button" class="my-home-device" data-action="${esc(device.action || `go:${device.route}`)}"><img src="${HALO_SYMBOL}" alt=""><strong>我的 Halo Ring</strong><small class="${device.connected ? "is-connected" : ""}">${esc(device.label)}</small>${myHomeIcon("chevron")}</button>
+      </div>
+      <section class="my-home-member" aria-label="会员账户">
+        <button type="button" class="my-home-member-heading" data-action="go:MEM-01"><span><strong>${esc(assets.level)}</strong><small>${growth}</small></span><span class="my-home-member-more">会员中心${myHomeIcon("chevron")}</span></button>
+        <div class="my-home-member-actions">
+          <button type="button" class="my-home-points" data-action="go:PTS-01" aria-label="Halo Points，可用积分 ${esc(points)}${pointsPaused ? '，使用暂时暂停' : ''}"><strong>${esc(points)}</strong><span>可用积分</span>${pointsPaused ? '<small>使用暂时暂停</small>' : ''}</button>
+          <button type="button" data-action="go:MY-02" aria-label="我的券包，优惠券与兑换券">${myHomeIcon("ticket")}<span>我的券包</span></button>
+          <button type="button" data-action="go:MEM-04">${myHomeIcon("task")}<span>会员任务</span></button>
+          <button type="button" data-action="go:MEM-07">${myHomeIcon("gift")}<span>会员权益</span></button>
+        </div>
+      </section>
+      <section class="my-home-section" aria-labelledby="my-orders-heading"><h2 id="my-orders-heading">订单与体验</h2><div class="my-home-list">${row("bag", "我的订单", "go:SEL-10", "", "全部订单")}${row("calendar", "预约与体验", "go:STU-08", "Halo Studio", recent?.status.label || "暂无预约")}</div></section>
+      <section class="my-home-section" aria-labelledby="my-services-heading"><h2 id="my-services-heading">更多服务</h2><div class="my-home-list">${row("shop", "甄选", "go:SEL-01", "", "选购好物")}${row("people", "邀请朋友", "go:REF-01", "", "推荐与奖励")}${row("advisor", advisor[0], `go:${advisor[2]}`, "", advisor[1])}</div></section>
       <section class="my-home-section" aria-labelledby="my-settings-heading"><h2 id="my-settings-heading">设置与帮助</h2><div class="my-home-list">${row("shield", "账号与安全", "go:ACC-02")}${row("lock", "数据与隐私", "go:SET-01")}${row("bell", "通知与睡眠目标", "go:SET-02")}${row("settings", "通用设置", "go:SET-03")}${row("help", "使用帮助", "go:HELP-01")}${row("info", "关于与协议", "go:LEGAL-02")}</div></section>
       <nav class="my-home-notes" aria-label="服务说明"><button type="button" data-action="info:membership-rights">会员说明</button><span aria-hidden="true">·</span><button type="button" data-action="commerce-entry">服务说明</button></nav></section>`;
   }
@@ -4289,8 +4445,9 @@
     if (state.membershipHardwareState === "never-bound") return { label: "尚未连接 Halo Ring", route: "DEV-01" };
     if (state.membershipHardwareState === "unbound-retained") return { label: "设备已解绑", route: "DEV-01" };
     if (!state.toggles.bluetooth) return { label: "蓝牙未开启", route: "DEV-10" };
-    const labels = { connected: "已连接", connecting: "正在连接", syncing: "正在同步", disconnected: "暂未连接", low: "电量偏低", action: "连接需要处理" };
-    return { label: labels[state.deviceStatus] || "查看设备状态", route: "DEV-10" };
+    const waiting = !state.deviceLastSyncedAt && state.dataLifecycle === "none";
+    const labels = { connected: waiting ? "已连接，待同步" : "已连接", connecting: "正在连接", syncing: "正在同步", disconnected: "暂未连接", low: "电量偏低", action: "连接需要处理" };
+    return { label: labels[state.deviceStatus] || "查看设备状态", route: "DEV-10", connected: state.deviceStatus === "connected" };
   }
   function myHomeIcon(name) {
     const paths = {
@@ -4299,6 +4456,7 @@
       task: '<path d="M8 4H5a1 1 0 0 0-1 1v16h16V5a1 1 0 0 0-1-1h-3M8 2h8v4H8Z"/><path d="m8 13 3 3 5-6"/>',
       gift: '<path d="M3 10h18v11H3ZM2 6h20v4H2Zm10 0v15"/><path d="M12 6H8a2.5 2.5 0 1 1 2.4-3.2L12 6Zm0 0h4a2.5 2.5 0 1 0-2.4-3.2L12 6Z"/>',
       ticket: '<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Z"/><path d="M15 5v3m0 3v2m0 3v3"/>',
+      shop: '<path d="M4 12v9h16v-9M5 3h14l3 6a3.3 3.3 0 0 1-6.6 0 3.4 3.4 0 0 1-6.8 0A3.3 3.3 0 0 1 2 9ZM9 21v-5h6v5"/>',
       bag: '<path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2M8 11a4 4 0 0 0 8 0"/>',
       calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18m-13 5h5"/>',
       people: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3H2Zm15-18a4 4 0 0 1 0 8m2 4a6 6 0 0 1 3 5"/>',
@@ -4415,14 +4573,18 @@
   function showStudioHomeRecords() {
     return go("STU-07");
   }
-  function studioHomePage() {
+  function studioHomePage({ embedded = false } = {}) {
+    const [heading, eventsHeading, emptyHeading] = embedded ? ["h2", "h3", "h4"] : ["h1", "h2", "h3"];
+    const backButton = embedded ? "" : `<button type="button" class="studio-icon-control" data-action="previous" aria-label="返回上一页">${studioHomeIcon("back")}</button>`;
+    const header = `<div class="studio-home"><header class="studio-home-header">${backButton}<${heading}>Halo Studio</${heading}>${studioCourses.online() ? "" : `<button type="button" class="studio-scan-control" data-action="go:STU-01" aria-label="扫码或输入体验码">${studioHomeIcon("scan")}<span>扫码</span></button>`}</header>${studioCourses.modes()}`;
+    if (studioCourses.online()) return `${header}${studioCourses.library(embedded)}</div>`;
     const filter = STUDIO_HOME_FILTERS.includes(state.studioHomeFilter) ? state.studioHomeFilter : "全部";
     const records = studioHomeRecords();
     const current = records.find(entry => entry.status.rank < 8);
     const events = Object.keys(STUDIO_EVENTS).map(id => [id, selectedStudioEvent(id)]).filter(([, event]) => event.seats > 0 && Date.parse(event.startsAt) > Date.now() && (filter === "全部" || event.category === filter));
     const cards = events.map(([id, event]) => `<button type="button" class="studio-event-link" data-action="studio-select:${esc(id)}" aria-label="查看${esc(event.title)}详情">${STUDIO_HOME_MEDIA[id] ? `<img src="${STUDIO_HOME_MEDIA[id]}" alt="${esc(event.category)}场地示意图" width="1774" height="887" loading="eager">` : ""}<span class="studio-event-title"><strong>${esc(event.title)}</strong><b>${event.price ? `¥${esc(event.price)}` : "免费"}</b></span><span class="studio-event-time">${esc(event.date)} · ${esc(event.duration)}分钟</span><span class="studio-event-bottom"><span>${studioHomeIcon("pin")}${esc(event.place)}</span><span>查看详情${studioHomeIcon("arrow")}</span></span></button>`).join("");
     const emptyTitle = filter === "全部" ? "暂时没有可预约的活动" : `暂时没有可预约的${esc(filter)}体验`;
-    return `<div class="studio-home"><header class="studio-home-header"><button type="button" class="studio-icon-control" data-action="previous" aria-label="返回上一页">${studioHomeIcon("back")}</button><h1>Halo Studio</h1><button type="button" class="studio-scan-control" data-action="go:STU-01" aria-label="扫码或输入体验码">${studioHomeIcon("scan")}<span>扫码</span></button></header><button type="button" class="studio-my-entry" data-action="studio-home-records">${studioHomeIcon("calendar")}<strong>我的体验</strong><span>${records.length ? `${records.length} 条预约与记录` : "预约与记录"}</span>${studioHomeIcon("arrow")}</button>${current ? `<section class="studio-home-current" aria-label="继续我的体验">${studioHomeRecordCard(current, true)}</section>` : ""}<section class="studio-home-events" aria-labelledby="studio-events-title"><h2 id="studio-events-title">选一场喜欢的体验</h2><div class="studio-category-filter" role="group" aria-label="按活动类型筛选">${STUDIO_HOME_FILTERS.map(value => `<button type="button" aria-pressed="${filter === value}" data-action="studio-home-filter:${value}">${value}</button>`).join("")}</div><div id="studio-home-results" aria-live="polite">${cards || `<div class="studio-home-empty"><h3>${emptyTitle}</h3><p>${filter === "全部" ? "已预约的活动仍可在“我的体验”查看。" : "换个类型看看，已预约的活动不会受影响。"}</p>${filter === "全部" ? "" : '<button type="button" class="secondary" data-action="studio-home-filter:全部">查看全部活动</button>'}</div>`}</div></section></div>`;
+    return `${header}<button type="button" class="studio-my-entry" data-action="studio-home-records">${studioHomeIcon("calendar")}<strong>我的体验</strong><span>${records.length ? `${records.length} 条预约与记录` : "预约与记录"}</span>${studioHomeIcon("arrow")}</button>${current ? `<section class="studio-home-current" aria-label="继续我的体验">${studioHomeRecordCard(current, true)}</section>` : ""}<section class="studio-home-events" aria-labelledby="studio-events-title"><${eventsHeading} id="studio-events-title">选一场喜欢的体验</${eventsHeading}><div class="studio-category-filter" role="group" aria-label="按活动类型筛选">${STUDIO_HOME_FILTERS.map(value => `<button type="button" aria-pressed="${filter === value}" data-action="studio-home-filter:${value}">${value}</button>`).join("")}</div><div id="studio-home-results" aria-live="polite">${cards || `<div class="studio-home-empty"><${emptyHeading}>${emptyTitle}</${emptyHeading}><p>${filter === "全部" ? "已预约的活动仍可在“我的体验”查看。" : "换个类型看看，已预约的活动不会受影响。"}</p>${filter === "全部" ? "" : '<button type="button" class="secondary" data-action="studio-home-filter:全部">查看全部活动</button>'}</div>`}</div></section></div>`;
   }
   const STUDIO_DETAIL_COPY = {
     "yoga-evening": "跟着主理人完成一组舒展练习，在呼吸与动作之间慢下来。",
@@ -4560,6 +4722,7 @@
     return item.id === "STU-16" ? `<section class="review-block"><h3>确认预约 · 本地审阅</h3><p>提交延迟 0.9 秒用于检查反馈与恢复，不是座位锁定期限；不调用真实预约或支付服务。</p><button data-action="studio-booking-review:success">提交成功</button><button data-action="studio-booking-review:fail">模拟提交失败</button><p>当前：${studioBookingReviewOutcome === "fail" ? "失败" : "成功"}；体验券仍读取已有资产，不自动赠券。</p></section>` : "";
   }
   function studio(item) {
+    if (item.id === "STU-21") return studioCourses.detail();
     if (item.id === "STU-01") return studioCodeLookup.page();
     if (item.id === "STU-02") return studioInstitution.page();
     if (item.id === "STU-17") return studioPayment.page();
@@ -4600,10 +4763,12 @@
     if (item.id === "HLT-04") return renderMeasurementResult(item);
     if (item.id === "HLT-03") return measurementCenter.page();
     if (item.id === "TOD-11") return dataQuality.body();
+    if (item.id === "TOD-12") return window.HaloInspiration.page(state.toggles.inspiration, state.pageViews["TOD-12"]?.look);
     if (item.id === "HLT-01") return heartDetailPage();
-    if (item.id === "HLT-02") return respirationDetailPage();
+    if (item.id === "HLT-02") return '<article class="respiration-detail"><header class="health-overview-header"><button data-action="previous" aria-label="返回健康数据">‹</button><h1>夜间呼吸率</h1><span></span></header><p>这款戒指不支持测量呼吸率。</p></article>';
     if (item.id === "HLT-05") return oxygenDetailPage();
     if (item.id === "HLT-06") return temperatureDetailPage();
+    if (item.id === "HLT-07") return hrvDetailPage();
     if (item.id === "TOD-05") return sleepDetailPage();
     if (item.id === "TOD-06") return energyDetailPage();
     if (item.id === "TOD-07") return activityDetailPage();
@@ -4673,6 +4838,11 @@
   }
   function renderInspector(item) {
     document.getElementById("inspect-title").textContent = `${item.id} · ${item.name}`;
+    if (["TOD-01","TOD-03"].includes(item.id) && window.TodayR17) {
+      document.getElementById("inspect-data").innerHTML = "";
+      document.getElementById("review-controls").innerHTML = window.TodayR17.controls();
+      return;
+    }
     const items = [["优先级", item.priority], ["路由 / 形态", item.route], ["页面任务", item.function], ["显示数据", item.data], ["主要交互", item.interaction], ["业务逻辑", item.logic], ["异常与降级", item.exception], ["SDK / 系统能力", item.sdk], ["自研规则", item.rules], ["责任", item.owner]];
     document.getElementById("inspect-data").innerHTML = items.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value || "按当前规格实现")}</dd></div>`).join("");
     const reviewControls = document.getElementById("review-controls");
@@ -4681,19 +4851,25 @@
   }
   function renderTabs(item) {
     const prefix = item.id.split("-")[0];
-    const shoppingPage = prefix === "SEL";
+    const shoppingPage = prefix === "SEL" && item.id !== "SEL-01";
     const recordPage = item.id === "TOD-02";
     const partnerPage = ["渠道经营", "商学院"].includes(item.group) || ["CHN", "AGT", "ACA"].includes(prefix);
     screen.closest(".device-shell").classList.toggle("shopping-subpage", shoppingPage);
     screen.closest(".device-shell").classList.toggle("record-subpage", recordPage);
     screen.closest(".device-shell").classList.toggle("partner-subpage", partnerPage);
-    const active = ["TOD", "HLT"].includes(prefix) ? "TOD-01" : prefix === "NIG" ? "NIG-01" : prefix === "HAL" ? "HAL-01" : prefix === "RHY" ? "RHY-01" : ["MY", "ACC", "SET", "HELP", "DEV", "STU", "MEM", "PTS", "REF", "SEL", "CHN", "AGT"].includes(prefix) && !["DEV-01", "DEV-02", "DEV-03", "DEV-04", "DEV-05"].includes(item.id) ? "MY-01" : "";
+    const active = tabForRoute(item.id);
     tabbar.style.visibility = shoppingPage || recordPage || partnerPage || !state.signedIn || state.welcomeShopping && item.id === "SEL-03" || ["SYS", "ONB", "AUTH", "LEGAL", "PERM"].includes(prefix) || ["DEV-01", "DEV-02", "DEV-03", "DEV-04", "DEV-05", "RHY-00"].includes(item.id) ? "hidden" : "visible";
-    tabbar.querySelectorAll("button").forEach((button) => button.classList.toggle("active", button.dataset.tab === active));
+    tabbar.querySelectorAll("button").forEach((button) => {
+      const selected = button.dataset.tab === active;
+      button.classList.toggle("active", selected);
+      if (selected) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
   }
   function render() {
     const accountChanged = todayRhythmStorage?.accessError() || personalScope?.accessError();
     if (accountChanged) {
+      studioCourses.beforePaint();
       modalRoot.innerHTML = ""; tabbar.hidden = true;
       screen.innerHTML = `<section class="stack">${notice("请重新打开当前页面", accountChanged)}${buttons([["重新打开", "today-rhythm-reload", "primary"]])}</section>`;
       return;
@@ -4774,18 +4950,25 @@
     disposeOxygenTrend();
     disposeOxygenDay();
     disposeTemperatureTrend();
+    studioCourses.beforePaint();
     screen.innerHTML = pageBody(item);
+    window.R20?.mount(item.id);
+    if (item.id === "STU-21") studioCourses.mount();
     if (finishNightSession.failedKey === nightCompletionKey() && (item.id.startsWith("NIG-") || ["TOD-01", "TOD-08"].includes(item.id))) {
       const panel = screen.querySelector(".night-home") || screen, header = panel.querySelector(":scope > header");
       (header || panel).insertAdjacentHTML(header ? "afterend" : "afterbegin", `<section class="night-completion-error" role="alert"><p>播放已结束，收听记录还没能保存。进度仍在，请重试。</p><button type="button" data-action="night-reconcile-retry">重试保存记录</button></section>`);
     }
     disposeTemperatureTrend = item.id === "HLT-06" ? window.HALO_TEMPERATURE_TREND.mount(screen, { data: temperatureDataModel(), onSelect: date => selectTemperatureDate(date, true) }) : () => {};
     disposeHeartTrend = item.id === "HLT-01" ? window.HALO_HEART_TREND.mount(screen, { data: heartDataModel(), selection: state.heartTrendSelection, onSelect: selection => { state.heartTrendSelection = selection; persistAppProgress(); } }) : () => {};
-    disposeRespirationTrend = item.id === "HLT-02" ? window.HALO_RESPIRATION_TREND.mount(screen, { data: respirationDataModel(), onSelect: date => selectRespirationDate(date, true) }) : () => {};
+    disposeRespirationTrend = () => {}; // Compatibility page only; this ring has no respiratory-rate readings.
     disposeOxygenTrend = item.id === "HLT-05" && state.oxygenMode === "night" ? window.HALO_OXYGEN_TREND.mount(screen, { data: oxygenDataModel(), onSelect: date => selectOxygenDate(date, true) }) : () => {};
     disposeOxygenDay = item.id === "HLT-05" && state.oxygenMode === "day" ? window.HALO_OXYGEN_DAY.mount(screen, { data: oxygenDayModel(), onSelect: selection => { state.oxygenDaySelection = selection; history.replaceState({ ...history.state, oxygenDaySelection: selection }, "", location.href); persistAppProgress(); } }) : () => {};
     if (item.id === "DEV-10" && !deviceHome) screen.querySelector(".stack")?.insertAdjacentHTML("afterbegin", deviceBinding.resumeEntry());
     screen.dataset.page = item.id;
+    window.r19Structure?.(screen, item.id);
+    window.r19Wellbeing?.(screen, item.id);
+    window.r19Experiences?.(screen, item.id);
+    window.r19Business?.(screen, item.id);
     basicProfileEditor.mount(samePage);
     if (item.id !== "SYS-01") state.lastVisitedRoute = item.id;
     document.documentElement.classList.toggle("reduce-motion", Boolean(state.toggles.reduceMotion));
@@ -4806,12 +4989,6 @@
     if (item.id === "TOD-07") updateActivityRecordControls();
     if (item.id === "HAL-01" && !samePage && state.chat.length) revealLatestHaloMessage();
     (item.id === "RHY-03" ? screen.querySelector(".rh-editor-scroll") || screen : item.id === "RHY-00" ? screen.querySelector(".rh-setup-scroll") || screen : item.id === "RHY-04" ? screen.querySelector(".rh-settings-scroll") || screen : item.id === "RHY-06" ? screen.querySelector(".rh-halo-scroll") || screen : item.id === "TOD-02" ? screen.querySelector(".record-page-scroll") || screen : ["STU-01", "STU-02", "STU-09", "STU-16", "STU-17", "STU-18", "STU-10", "STU-11", "STU-03", "STU-04", "STU-12", "STU-05", "STU-06", "STU-07", "STU-13", "STU-14", "STU-15"].includes(item.id) ? screen.querySelector(".studio-detail-scroll") || screen : screen).scrollTop = matchingRhythmView ? savedView?.top || 0 : 0;
-    if (!samePage && state.healthDetailContext?.route === item.id && state.healthDetailContext.metric === "hrv") {
-      const hrvSection = screen.querySelector(".education-section") || screen.querySelector(".detail-section:nth-of-type(3)");
-      const explanation = hrvSection?.querySelector(".hrv-disclosure");
-      if (explanation) explanation.open = true;
-      if (hrvSection) screen.scrollTop += hrvSection.getBoundingClientRect().top - screen.getBoundingClientRect().top - 16;
-    }
     const restoreFocus = focusId ? document.getElementById(focusId) : focusAction ? [...screen.querySelectorAll("[data-action]")].find(el => el.dataset.action === focusAction) : null;
     if (restoreFocus && !restoreFocus.disabled) {
       restoreFocus.focus({ preventScroll: true });
@@ -4870,6 +5047,7 @@
   function handleAction(action, recordLockHeld = false) {
     if (action === "today-rhythm-reload") { location.reload(); return; }
     if (todayRhythmStorage?.accessError() || personalScope?.accessError()) { render(); return; }
+    if (action && window.R20?.action(action)) return;
     if (action === "night-reconcile-retry") { finishNightSession.failedKey = ""; render(); return; }
     if (!recordLockHeld && navigator.locks?.request && /^(record-save(?:-inline)?$|record-delete-confirm:|activity-record-save$|rhythm-feeling-save$|rhythm-delete-confirm:)/.test(action || "")) {
       navigator.locks.request("halo-today-rhythm-records", () => handleAction(action, true)).catch(() => flash("这次没有保存成功，内容仍在，请重试。"));
@@ -4887,6 +5065,7 @@
     if (haloHistory?.handle(action)) return;
     if (accountDeletion?.handle(action)) return;
     if (studioTodayReminder?.handle(action)) return;
+    if (studioCourses.handle(action)) return;
     if (nightHome.handle(action)) return;
     if (nightFade.handle(action)) return;
     if (nightWake.handle(action)) return;
@@ -4986,7 +5165,10 @@
       return;
     }
     if (action === "bw-help") return showInfoModal("关于身体天气", "先看这一份记录对应的日期，再结合自己的感受安排一天。\n\n记录不完整时，会保留已有内容，暂不判断状态。你也可以随时告诉 Halo：这和我的感受不一样。", "知道了");
-    if (action === "bw-pressure") return showInfoModal("了解压力变化", "这里用来回看一天里紧绷和放松的时段。\n\n现在还没有可查看的全天记录，不展示今日压力判断。你可以先记下自己的感受。", "记下感受", "record-new");
+    if (action === "bw-pressure") {
+      const day = r17Day();
+      return showInfoModal("了解压力变化", day ? `今天的压力分是 ${day.scores[2]} 分。分数越高，表示身体信号反映的压力越大，不一定和你的心情相同。\n\n目前还没有分时记录。` : "还没有足够的记录。你可以先记下自己的感受。", "记下感受", "record-new");
+    }
     if (action === "bw-halo") {
       if (state.current !== "TOD-03" || !state.signedIn) return;
       if (activeWeatherCorrection()) setHaloSource("correction", null, true);
@@ -5160,6 +5342,13 @@
       parsed.setUTCDate(parsed.getUTCDate() + (operation === "previous" ? -1 : 1));
       return selectHeartDate(parsed.toISOString().slice(0, 10));
     }
+    if (action === "energy-open-hrv" && state.current === "TOD-06" && state.signedIn && energyDataState().hasReading) {
+      const date = energyRecordDate();
+      state.healthSelectedDate = date;
+      state.healthDetailContext = { date, metric: "hrv", route: "HLT-07", source: "TOD-06" };
+      delete state.pageViews["HLT-07"];
+      return go("HLT-07");
+    }
     if (action === "energy-open-sleep") {
       if (state.current !== "TOD-06" || !state.signedIn || !energyDataState().hasReading) return;
       const date = energyRecordDate();
@@ -5167,6 +5356,11 @@
       state.healthDetailContext = { date, metric: "sleep", route: "TOD-05" };
       delete state.pageViews["TOD-05"];
       return go("TOD-05");
+    }
+    if (action.startsWith("hrv-date:")) {
+      const operation = action.slice(9);
+      const date = operation === "previous" || operation === "next" ? hrvDateOffset(hrvRecordDate(), operation === "previous" ? -1 : 1) : operation;
+      return selectHrvDate(date);
     }
     if (action.startsWith("energy-date:")) {
       if (state.current !== "TOD-06" || !state.signedIn) return;
@@ -5211,20 +5405,22 @@
       return render();
     }
     if (action.startsWith("health-open:")) {
-      if (state.current !== "HLT-00" || !state.signedIn) return;
+      const fromToday = state.current === "TOD-01";
+      if ((!fromToday && state.current !== "HLT-00") || !state.signedIn || fromToday && todayHealthRestricted()) return;
       const metric = action.slice(12);
+      if (fromToday && metric === "breath") return;
       const entry = HEALTH_OVERVIEW_ITEMS.find(item => item.key === metric);
       const route = entry?.route || (metric === "quality" ? "TOD-11" : "");
       if (!route) return;
-      state.healthDetailContext = { date: state.healthSelectedDate, metric, route };
-      if (route === "HLT-02") state.respirationWindowEnd = state.healthSelectedDate;
-      if (route === "HLT-06") state.temperatureWindowEnd = state.healthSelectedDate;
-      if (route === "HLT-05") { state.oxygenWindowEnd = state.healthSelectedDate; state.oxygenMode = "day"; state.oxygenDaySelection = null; }
-      // Each entry has a distinct landing position even when two metrics reuse one detail.
+      const date = fromToday ? beijingDateKey() : state.healthSelectedDate;
+      state.healthDetailContext = { date, metric, route, source: state.current };
+      if (route === "HLT-02") state.respirationWindowEnd = date;
+      if (route === "HLT-06") state.temperatureWindowEnd = date;
+      if (route === "HLT-05") { state.oxygenWindowEnd = date; state.oxygenMode = "day"; state.oxygenDaySelection = null; }
+      // Open metric details at their top for each new entry.
       delete state.pageViews[route];
       return go(route);
     }
-    if (action === "halo-usage") return showInfoModal("和 Halo 聊聊", `${!isHardwareActive() ? "未绑定 Halo Ring 时，每天可发送 10 条普通消息，北京时间 00:00 恢复。你主动带入的感受记录可以用于这次对话，但不会读取戒指身体数据。\n\n" : "身体状态只有在数据可用、且你允许参考时才会带入。\n\n"}你可以点来源标签查看参考内容，或移除这一项。Halo 的回复不替代医疗诊断。当前原型使用本地示例回复，没有接入真实 AI。`, "知道了");
     if (action === "halo-source-details") {
       const source = haloVisibleSource();
       if (!source) return flash("这次没有额外参考来源");
@@ -5414,19 +5610,16 @@
       rhythmEditorProblem = ""; state.rhythmMonth = date.slice(0, 7);
       closeModal(); go("RHY-01"); return flash(`${date} 的记录已删除`);
     }
-    if (action === "open-outfit-inspiration") {
-      trackPrototypeEvent("daily_outfit_inspiration_open", { palette: DAILY_INSPIRATION.outfitColor, source_page: state.current });
-      return showOutfitInspirationModal();
-    }
-    if (action === "outfit-inspiration-chat") {
-      setHaloSource("inspiration", null, true);
+    if (action === "open-inspiration") {
+      if (!state.toggles.inspiration) return;
+      const look = window.HaloInspiration.selected();
+      const text = `${DAILY_INSPIRATION.color} · ${look.name}搭配`;
+      if (state.chat.length || state.haloDraft.trim()) startHaloConversation();
+      setHaloSource("inspiration", { label:"今日灵感", text, look:look.name, date:experienceDay() }, true);
       state.haloToolsOpen = false;
-      trackPrototypeEvent("daily_outfit_halo_open", { palette: DAILY_INSPIRATION.outfitColor, source_page: state.current });
-      closeModal();
-      go("HAL-01");
-      return appendHaloReply(DAILY_INSPIRATION.outfitQuestion, DAILY_INSPIRATION.outfitReply, { preserveDraft: true });
+      trackPrototypeEvent("daily_inspiration_halo_open", { source_page: state.current });
+      return go("HAL-01");
     }
-    if (action === "open-inspiration") { setHaloSource("inspiration", null, true); state.haloToolsOpen = false; trackPrototypeEvent("daily_inspiration_halo_open", { source_page: state.current }); return go("HAL-01"); }
     if (action === "auth-code-requested") {
       const ui = authUiState();
       if (ui.busy) return;
@@ -5480,7 +5673,7 @@
     if (action.startsWith("go:")) {
       if (action === "go:TOD-02" && state.current === "TOD-03") state.recordDraft.returnRoute = "TOD-03";
       if (action === "go:TOD-02" && !["TOD-01", "TOD-02"].includes(state.current)) { state.recordEditorMode = "new"; state.recordEditorError = ""; }
-      closeModal(); return go(action.slice(3));
+      closeModal(); return goFromStudio(action.slice(3));
     }
     if (action === "previous") return goBack();
     if (action === "toast:文字已复制") return copyText(`${currentBodyWeather().label}｜${currentBodyWeather().shareLine}`, "文字已复制");
@@ -5842,28 +6035,6 @@
     if (action === "info:agreement") return showInfoModal("用户协议", "当前版本：2026 年 9 月 1 日。这里说明账号使用、服务边界、用户责任和争议处理方式。核心规则发生变化时，会按适用要求提前公示。");
     if (action === "info:privacy-policy") return showInfoModal("隐私政策", "这里说明设备、健康、会员、订单和服务数据的使用范围、保存方式，以及访问、更正、导出和删除入口。法定留存数据不会继续用于运营或个性化。");
     if (action === "info:health-ai-boundary") return showInfoModal("Halo 能做什么、不能做什么", "Halo 可以帮你读懂日常记录，给出生活和运动上的参考；它不会诊断疾病、开处方或处理医疗急症，也不能替代医生和其他专业医疗人员。");
-    if (action.startsWith("ask:") || action === "send-chat") {
-      const text = action.startsWith("ask:") ? action.slice(4) : state.haloDraft.trim();
-      if (!text) return flash("先写下你想说的内容");
-      const source = currentHaloSource();
-      const sourceText = String(source?.text || "").slice(0, 120);
-      const reply = source?.kind === "inspiration"
-        ? (text.includes("颜色") || text.includes("穿") ? DAILY_INSPIRATION.outfitReply : "把它当作今天的一点文化灵感就好，不用它替你做重要决定。")
-        : /放松|呼吸|睡前|停下来|睡不着|安静一会|安静一下/.test(text)
-        ? "先把手里的事放一放。你可以选一段呼吸引导或安静的声音，想听时再开始。也可以先告诉我，是什么让你放松不下来？"
-        : source?.kind === "feeling" || source?.kind === "rhythm"
-        ? `你记下了“${sourceText}”。这份感受从什么时候开始的？我们可以从你最想说的那一点聊起。`
-        : source?.kind === "correction"
-        ? `好，按你说的“${sourceText}”来。你现在最想调整的是哪件事？`
-        : /听我说|说一会|聊一聊|陪我聊/.test(text)
-        ? "好，我在。你想从哪件事说起？不用先整理好再说。"
-        : /安排|事情很多|计划/.test(text)
-        ? "先告诉我，今天有哪些事必须做、哪些可以往后放？我们一起排个顺序。"
-        : source?.kind === "body" && hasBodyContext()
-        ? "可以一起看看今天的记录。不过，记录只是一部分：你自己现在感觉怎么样？"
-        : "你现在最想聊的是身体感受、心情，还是今天的安排？从一件小事说起就好。";
-      return appendHaloReply(text, reply, { preserveDraft: action.startsWith("ask:") });
-    }
     if (action === "toggle-player") return changeNightPlayback();
     if (action === "measure-complete") { if (state.measurementStatus !== "running") return flash("请先开始测量"); state.measurementStatus = "ready"; const unavailable = measurementUnavailable(); if (unavailable) { state.measurementStatus = "failed"; return render(); } state.measured = true; state.measurementStatus = "complete"; state.lastMeasurement = { type: state.measurementType, source: "prototype-demo", metrics: ACCOUNT_MEASUREMENT_TYPES[state.measurementType].metrics, completedAt: new Date().toISOString() }; return render(); }
     if (["device-reset-cancel", "device-reset-complete"].includes(action)) return; // Retired unscoped reset actions.
@@ -6093,6 +6264,11 @@
       if (!validHealthDate(event.target.value)) { event.target.value = activityRecordDate(); return flash("请选择今天或更早的日期"); }
       return selectActivityDate(event.target.value);
     }
+    if (event.target.id === "hrv-record-date") {
+      if (state.current !== "HLT-07" || !state.signedIn) return;
+      if (!validHealthDate(event.target.value)) { event.target.value = hrvRecordDate(); return flash("请选择今天或更早的日期"); }
+      return selectHrvDate(event.target.value);
+    }
     if (event.target.id === "temperature-record-date") {
       if (state.current !== "HLT-06" || !state.signedIn) return;
       if (!validHealthDate(event.target.value)) { event.target.value = temperatureRecordDate(); return flash("请选择今天或更早的日期"); }
@@ -6220,6 +6396,7 @@
   });
   updateHaloViewport();
   window.addEventListener("popstate", () => {
+    if (state.current === "STU-21" && location.hash.toUpperCase() === "#STU-21" && studioCourses.restore("STU-21", history.state?.studioCourseContext)) render();
     if (["RHY-02", "RHY-06"].includes(state.current) && location.hash.toUpperCase() === `#${state.current}`) {
       const prior = state.selectedRhythmDate;
       rhythmHome.restore(state.current, history.state?.rhythmHomeContext);
@@ -6275,6 +6452,7 @@
     }
     capturePageView();
     const target = guardedRoute(id);
+    studioCourses.restore(target, history.state?.studioCourseContext);
     nightReview.restore(target, history.state?.nightReviewContext, state.current);
     nightHome.restore(target, history.state?.nightContentDetail, state.current);
     supportContact?.enter(target, state.current, true);
@@ -6294,7 +6472,7 @@
     if (target === "HLT-05" && validHealthDate(history.state?.oxygenWindowEnd)) state.oxygenWindowEnd = history.state.oxygenWindowEnd;
     if (target === "HLT-05" && ["day", "night"].includes(history.state?.oxygenMode)) { state.oxygenMode = history.state.oxygenMode; state.oxygenDaySelection = history.state.oxygenDaySelection || null; }
     state.healthDetailContext = healthContext?.route === target && validHealthDate(healthContext.date) ? healthContext : null;
-    if (state.healthDetailContext) state.healthSelectedDate = state.healthDetailContext.date;
+    if (state.healthDetailContext && state.healthDetailContext.source !== "TOD-01" && target !== "HLT-07") state.healthSelectedDate = state.healthDetailContext.date;
     if (target === "HLT-00" && validHealthDate(history.state?.healthDate)) state.healthSelectedDate = history.state.healthDate;
     state.current = target;
     if (target === "RHY-03") { const result = rhythmRecordStore.open(state.selectedRhythmDate); rhythmEditorProblem = result.ok ? "" : result.error; rhythmEditorDraftStatus = result.ok && rhythmRecordStore.inspect().dirty ? "已恢复未保存的草稿" : ""; }
@@ -6308,7 +6486,7 @@
     }
     const trail = Array.isArray(history.state?.trail) ? history.state.trail : [target];
     const reading = legalReadingView();
-    history.replaceState({ halo: true, id: target, ...window.haloChannelStorage?.historyFields(target), ...window.HALO_MEMBER_TASKS.historyFields(target), ...window.HALO_COUPON_WALLET?.historyFields?.(target), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(target), trail: bodyWeatherRoute.mapTrail([...trail.slice(0, -1), target]), ...window.HALO_MEMBER_LEVELS.historyFields(target), ...window.HALO_MEMBER_UPGRADE.historyFields(target), ...deviceWear.historyFields(target), ...nightReview.historyFields(target), ...nightHome.historyFields(target), ...healthReports.historyFields(target), ...stateShare.historyFields(target), ...dataQuality.historyFields(target), ...rhythmHome.historyFields(target), ...bodyWeatherRoute.historyFields(target), ...(reading ? { legalReading: reading } : {}) }, "", `#${target}`);
+    history.replaceState({ halo: true, id: target, ...window.haloChannelStorage?.historyFields(target), ...window.HALO_MEMBER_TASKS.historyFields(target), ...window.HALO_COUPON_WALLET?.historyFields?.(target), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(target), trail: bodyWeatherRoute.mapTrail([...trail.slice(0, -1), target]), ...window.HALO_MEMBER_LEVELS.historyFields(target), ...window.HALO_MEMBER_UPGRADE.historyFields(target), ...deviceWear.historyFields(target), ...nightReview.historyFields(target), ...nightHome.historyFields(target), ...healthReports.historyFields(target), ...stateShare.historyFields(target), ...dataQuality.historyFields(target), ...rhythmHome.historyFields(target), ...bodyWeatherRoute.historyFields(target), ...studioCourses.historyFields(target), ...(reading ? { legalReading: reading } : {}) }, "", `#${target}`);
     render();
     if (reading && legalReadingView()) showLegalReading(reading.kind, true);
   });
@@ -6380,6 +6558,10 @@
     guideRoute: prior => deviceWear.resumeRoute(prior) || initialSync.resumeRoute(prior),
     expireSession: () => { state.signedIn = false; invalidateAuthRequest(); }, track: trackPrototypeEvent });
   const requestedInitial = location.hash.slice(1).toUpperCase();
+  window.R20?.init({state,go,render,esc,screen,modalRoot,tabbar,studioCourses,STUDIO_EVENTS,
+    close:closeModal,toast:flash,today:beijingDateKey,act:handleAction,isHardwareActive,
+    persist:persistAppProgress,todayUserRecords,studioRecord,healthReports,write:writeNotificationProgress,currentHaloSource,saveHaloConversation,startHaloConversation,membershipCopy,HALO_IP_DEFAULT,r17Day,hasBodyContext,sleepRecordDate,activityDataState,sleepReviewRecord,rhythmManagementStore,commitUserRecords,memberTaskIdentity,rhythmCycleStore,todayHealthRestricted,hrvRecordDate,hrvNightSeries,
+    stopNight:()=>{const s=state.nightSession;if(s?.status==="playing") return writeNotificationProgress({nightSession:{...s,status:"paused",positionSeconds:nightPosition(s)},playing:false});return true;}});
   const initialCandidate = [...retiredChannelRoutes, "SEL-08"].includes(requestedInitial) ? guardedRoute(requestedInitial) : requestedInitial;
   const initial = pages.some(item => item.id === initialCandidate) ? initialCandidate : "SYS-01";
   // Explicit non-startup hashes remain available for individual prototype reviews.
@@ -6390,6 +6572,7 @@
   if (pages.some((item) => item.id === initial)) {
     state.current = guardedRoute(initial);
   }
+  studioCourses.restore(state.current, history.state?.studioCourseContext);
   // A browser history entry owns its browsing date; another tab may have saved a different one.
   if (history.state?.id === state.current) {
     if (state.current === "HLT-02" && validHealthDate(history.state.respirationWindowEnd)) state.respirationWindowEnd = history.state.respirationWindowEnd;
@@ -6401,7 +6584,7 @@
     }
     if (state.current === "HLT-00" && validHealthDate(history.state.healthDate)) state.healthSelectedDate = history.state.healthDate;
   }
-  if (state.healthDetailContext?.route === state.current) state.healthSelectedDate = state.healthDetailContext.date;
+  if (state.healthDetailContext?.route === state.current && state.healthDetailContext.source !== "TOD-01" && state.current !== "HLT-07") state.healthSelectedDate = state.healthDetailContext.date;
   const initialTrail = bodyWeatherRoute.mapTrail(Array.isArray(history.state?.trail) ? history.state.trail : [state.current]);
   bodyWeatherRoute.restore(state.current, history.state?.bodyWeatherContext);
   deviceWear.restore(state.current);
@@ -6413,7 +6596,7 @@
   const initialLegalReading = legalReadingView();
   const initialReferralHistory = history.state;
   if (["RHY-00", "RHY-04"].includes(state.current)) openRhythmSettings();
-  history.replaceState({ halo: true, id: state.current, ...window.haloChannelStorage?.historyFields(state.current), ...window.HALO_MEMBER_TASKS.historyFields(state.current), ...window.HALO_COUPON_WALLET?.historyFields?.(state.current), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(state.current), trail: [...initialTrail.slice(0, -1), state.current], ...window.HALO_MEMBER_LEVELS.historyFields(state.current), ...window.HALO_MEMBER_UPGRADE.historyFields(state.current), ...deviceWear.historyFields(state.current), ...nightReview.historyFields(state.current), ...nightHome.historyFields(state.current), ...healthReports.historyFields(state.current), ...stateShare.historyFields(state.current), ...dataQuality.historyFields(state.current), ...rhythmHome.historyFields(state.current), ...bodyWeatherRoute.historyFields(state.current), ...(initialLegalReading ? { legalReading: initialLegalReading } : {}) }, "", `#${state.current}`);
+  history.replaceState({ halo: true, id: state.current, ...window.haloChannelStorage?.historyFields(state.current), ...window.HALO_MEMBER_TASKS.historyFields(state.current), ...window.HALO_COUPON_WALLET?.historyFields?.(state.current), ...window.HALO_MEMBER_TASK_DETAIL.historyFields(state.current), trail: [...initialTrail.slice(0, -1), state.current], ...window.HALO_MEMBER_LEVELS.historyFields(state.current), ...window.HALO_MEMBER_UPGRADE.historyFields(state.current), ...deviceWear.historyFields(state.current), ...nightReview.historyFields(state.current), ...nightHome.historyFields(state.current), ...healthReports.historyFields(state.current), ...stateShare.historyFields(state.current), ...dataQuality.historyFields(state.current), ...rhythmHome.historyFields(state.current), ...bodyWeatherRoute.historyFields(state.current), ...studioCourses.historyFields(state.current), ...(initialLegalReading ? { legalReading: initialLegalReading } : {}) }, "", `#${state.current}`);
   if (state.current === "REF-01" && initialReferralHistory?.referralScope) history.replaceState({ ...history.state, referralScope: initialReferralHistory.referralScope, referralPanel: initialReferralHistory.referralPanel, referralChild: initialReferralHistory.referralChild }, "", location.href);
   render();
   if (initialLegalReading && legalReadingView()) showLegalReading(initialLegalReading.kind, true);

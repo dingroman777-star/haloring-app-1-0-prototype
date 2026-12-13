@@ -17,7 +17,7 @@
   }
   function details() {
     return `<section class="select-product-story" aria-labelledby="select-product-story-title"><header><h2 id="select-product-story-title">产品详情</h2><p>从外观到佩戴，了解这枚戒指。</p></header>
-      <article>${imageFrame(1,{lazy:true})}<div class="sg-story-copy"><h3>陶瓷外层，钛金属内层</h3><p>近看戒指的弧面、内侧与边缘细节。</p></div></article>
+      <article>${imageFrame(1,{lazy:true})}<div class="sg-story-copy"><h3>瓷白款：陶瓷外层，钛合金内层</h3><p>近看戒指的弧面、内侧与边缘细节。</p></div></article>
       <article>${imageFrame(2,{lazy:true})}<div class="sg-story-copy"><small>AI 佩戴示意 · 瓷白</small><h3>看看戴在手上的样子</h3><p>大小和松紧，需要试戴后再决定。</p></div></article>
       <article class="sg-app-story">${imageFrame(3,{lazy:true})}<div class="sg-story-copy"><small>App 界面示例</small><h3>连接后，开始记录</h3><p>在 Halo App 连接并激活戒指。佩戴、同步后，再查看你的睡眠与日常身体状态。</p><ol><li>连接戒指</li><li>佩戴并同步</li><li>查看记录</li></ol></div></article>
     </section>`;

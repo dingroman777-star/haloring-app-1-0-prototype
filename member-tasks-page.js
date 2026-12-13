@@ -4,9 +4,9 @@
   const METHODS = {
     "wear-12h":["佩戴累计满 12 小时","佩戴并同步戒指，确认有效记录后更新。","查看设备与同步","DEV-10"],
     "night-repair":["完成一次 AI 睡前修复","需已激活硬件并完成修复流程。公共助眠内容不计入此任务。","前往夜间","NIG-01"],
-    "weekly-feedback":["阅读周报告并提交反馈","需要本周报告及反馈记录。当前原型尚未接入完整周报告反馈入口，可联系客服了解进度。","联系支持","HELP-03"],
+    "weekly-feedback":["阅读周报告并提交反馈","查看近七天报告，选择相符程度后提交。文字可不填，本周只记奖一次。","查看我的报告","TOD-09"],
     "wear-5days":["一周累计 5 个有效佩戴日","有效佩戴日以设备记录确认为准，不必连续。","查看设备与同步","DEV-10"],
-    "monthly-review":["完成一次月度状态回顾","可先查看月度报告，回顾反馈入口尚未开放。已有回顾记录仍可同步奖励；仅打开报告不计入任务。","查看我的报告","TOD-09"],
+    "monthly-review":["完成一次月度状态回顾","在月度报告中提交相符程度，文字可不填。只看报告不计入任务。","查看我的报告","TOD-09"],
     cocreation:["按正式邀请参加","共创按邀请安排，不按月重复。正式访谈、产品测试或共创按邀请说明参与，完成后需核验。","联系支持","HELP-03"]
   };
   const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${name === "back" ? '<path d="m14 5-7 7 7 7"/>' : name === "check" ? '<path d="m5 12 4 4 10-10"/>' : name === "night" ? '<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>' : '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>'}</svg>`;

@@ -1,0 +1,119 @@
+/* MY-01 · A quiet lakeshore for the profile, one continuous surface for the account. */
+.device-shell:has(#screen[data-page="MY-01"]) { background:#e2eee8; }
+#screen[data-page="MY-01"] {
+  padding:0;
+  background:#fff;
+  container-type:inline-size;
+  scroll-padding-bottom:108px;
+}
+.my-home {
+  --my-edge:clamp(17px,5.5cqw,25px);
+  --my-sub:#596b69;
+  --my-line:#e6ecea;
+  color:#203533;
+  padding-bottom:calc(100px + env(safe-area-inset-bottom,0px));
+}
+.my-home button:active { opacity:.65; }
+.my-home button:focus-visible { outline:2px solid #96602c; outline-offset:1px; }
+.my-home .my-home-svg { stroke-width:1.55; }
+.my-home .my-home-chevron { width:15px; height:15px; color:#728380; }
+.my-shore {
+  isolation:isolate;
+  position:relative;
+  padding:6px var(--my-edge) 46px;
+  background:radial-gradient(ellipse 44% 43% at 70% 40%,#fff2d9,transparent 90%),#e2eee8;
+}
+.my-shore::before {
+  content:"";
+  position:absolute;
+  top:30%;
+  left:69%;
+  width:clamp(35px,11cqw,46px);
+  transform:translate(-50%,-22%);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:linear-gradient(#fffef4,#ffdfaa);
+  box-shadow:0 0 29px 10px #fff8dcb3;
+  z-index:-2;
+}
+.my-shore-art { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+.my-home .my-home-header { margin:0; }
+#screen .my-home-header h1 { font-size:23px; font-weight:650; }
+.my-home .my-home-header button {
+  gap:6px;
+  padding:0 13px;
+  border-radius:24px;
+  min-height:42px;
+  border:1px solid #ffffffa8;
+  background:#ffffff6b;
+  font-size:13px;
+}
+.my-home-header .my-home-svg { width:18px; height:18px; }
+.my-home .my-home-profile { gap:16px; min-height:102px; padding:14px 0 20px; margin:0; }
+.my-home .my-home-avatar {
+  flex-basis:64px;
+  height:64px;
+  border:3px solid #ffffffeb;
+  box-shadow:0 3px 11px #45635d18,inset 0 0 0 1px #ba854523;
+  background:linear-gradient(144deg,#fffaf1,#f7e2c5);
+  color:#875123;
+  font-size:25px;
+  font-weight:500;
+}
+.my-home-profile > span:nth-child(2) { max-width:60%; }
+.my-home .my-home-profile strong { font-size:clamp(21px,6cqw,26px); font-weight:650; line-height:1.35; }
+.my-home .my-home-profile small { display:flex; align-items:center; gap:4px; color:#465c59; font-size:13px; margin-top:6px; }
+.my-home-profile small .my-home-chevron { width:12px; color:inherit; }
+.my-home .my-home-device {
+  padding:12px 14px;
+  min-height:57px;
+  gap:10px;
+  border:1px solid #ffffffb3;
+  border-radius:17px;
+  background:#ffffffb8;
+  backdrop-filter:blur(12px);
+}
+.my-home-device img { width:24px; height:28px; }
+.my-home-device strong { flex:none; font-size:14px; }
+.my-home-device small { text-align:right; font-size:12px; margin:0 0 0 auto; color:var(--my-sub); overflow-wrap:anywhere; }
+.my-home-device small.is-connected { color:#316c55; }
+.my-home-device small.is-connected::before { content:""; display:inline-block; width:6px; height:6px; border-radius:50%; background:#4c8b71; margin:0 6px 2px 0; }
+.my-home .my-home-member {
+  position:relative;
+  background:#fff;
+  margin-top:-26px;
+  border:0;
+  border-radius:26px 26px 0 0;
+  padding:20px var(--my-edge) 17px;
+}
+.my-home-member-heading { align-items:center; flex-wrap:nowrap; min-height:46px; }
+.my-home-member-heading > span:first-child { flex:1; }
+.my-home-member-heading strong { font-size:17px; font-weight:650; }
+.my-home-member-heading small { margin-top:3px; color:var(--my-sub); }
+.my-home-member-more { color:var(--my-sub); font-size:13px; }
+.my-home-member-actions { grid-template-columns:repeat(4,minmax(0,1fr)); margin:14px -6px 0; }
+.my-home-member-actions > button { gap:8px; padding:4px 0; justify-content:flex-start; }
+.my-home-member-actions > button + button { border:0; }
+.my-home-member-actions .my-home-svg { width:24px; height:24px; color:#47635e; }
+.my-home-member-actions span { color:#354a48; font-size:clamp(12px,3.35cqw,14px); }
+.my-home-points strong { font:600 clamp(17px,5.25cqw,22px)/24px "Satoshi",Arial,sans-serif; color:#92531c; font-variant-numeric:tabular-nums; }
+.my-home-points small { font-size:11px; }
+.my-home-section { margin:0; padding:19px var(--my-edge) 11px; border-top:7px solid #f3f6f5; }
+#screen .my-home-section h2 { font-size:17px; font-weight:650; margin:0 0 6px; }
+.my-home-list { border:0; background:none; border-radius:0; padding:0; }
+.my-home-row { min-height:54px; padding:12px 0; gap:12px; }
+.my-home-row + .my-home-row { border-top:1px solid var(--my-line); }
+.my-home-icon { color:#4f6a66; }
+.my-home-icon .my-home-svg { width:21px; height:21px; }
+.my-home-row strong { font-size:15px; }
+.my-home-row small,.my-home-row-meta { font-size:12px; color:var(--my-sub); }
+.my-home-row-meta { max-width:45%; overflow-wrap:anywhere; }
+.my-home-notes { margin:0; padding:12px 0; border-top:1px solid var(--my-line); color:var(--my-sub); }
+.my-home-notes button { font-size:12px; }
+@container (max-width:350px) {
+  .my-home .my-home-avatar { flex-basis:56px; height:56px; }
+  .my-home .my-home-profile { gap:12px; min-height:94px; }
+  .my-home .my-home-device { padding-inline:10px; gap:7px; }
+  .my-home-member-heading strong { font-size:15px; }
+  .my-home-row { gap:8px; }
+}

@@ -15,6 +15,7 @@
     profileEditor: { draft: null, base: null, touched: {}, savedAt: '' },
     basicProfile: { status: 'not-started', draft: null, touched: {} },
     playing: false, nightChoice: 'scan', publicNightChoice: '', nightPlan: null,
+    studioRecords: {}, selectedStudioEventId: 'yoga-evening',
     nightRecommendationGoal: 'relax', nightContentDetail: null, nightSession: null,
     nightHistory: [], selectedNightSessionId: '', nightReviewDrafts: {}, nightReviewEntry: null,
     nightReview: { execution: '', helpfulness: '', factors: [], saved: false, counted: false, observationCount: 0 },
@@ -64,6 +65,13 @@
         const bucket = key => root.accounts[key] || (root.accounts[key] = defaults());
         if (legacyOwner) root.accounts[legacyKey] = { ...legacy, nightHistory: [], nightSession: null, nightReviewDrafts: {}, selectedNightSessionId: '', nightReviewEntry: null };
         else root.quarantine.aliases = legacy;
+        if(legacyOwner)root.accounts[legacyKey].studioRecords={};
+        for(const [id,r] of Object.entries(legacy.studioRecords||{})){
+          const holder=r?.accountRef||r?.sessionAccountRef||legacyOwner;
+          if(!holder)continue;
+          const key=holder===legacyOwner?legacyKey:keyFor(holder,registrations[holder]||'');
+          bucket(key).studioRecords[id]=clone(r);
+        }
         for (const record of legacy.nightHistory || []) {
           const savedOwner = String(record?.ownerAccount || record?.accountRef || '');
           if (!savedOwner) { (root.quarantine.nightHistory ||= []).push(clone(record)); continue; }

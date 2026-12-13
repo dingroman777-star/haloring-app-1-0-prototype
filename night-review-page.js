@@ -17,7 +17,10 @@
     }
     const guided = item => Array.isArray(item.tracks) ? item.tracks.some(part => ["breath", "scan"].includes(part.id)) : ["breath", "scan"].includes(item.contentId);
     function copy(value) {
-      const source = object(value) ? value : {};
+      const source = object(value) ? { ...value } : {};
+      // Preserve old local records. Earlier demos stored the visible labels instead of option keys.
+      if (source.execution === "完成了") source.execution = "complete";
+      if (source.helpfulness === "有帮助") source.helpfulness = "helpful";
       const list = Array.isArray(source.factors) ? [...new Set(source.factors.filter(key => owns(factors, key)))] : [];
       return { execution: owns(executions, source.execution) ? source.execution : "", helpfulness: owns(feelings, source.helpfulness) ? source.helpfulness : "", factors: list.includes("none") ? ["none"] : list };
     }
@@ -153,7 +156,11 @@
       const value = values(item), editing = isEditing(item), practice = guided(item);
       const seconds = Number(item.positionSeconds);
       const duration = Number.isFinite(seconds) && seconds >= 0 ? `${Math.floor(seconds / 60)} 分${Math.floor(seconds % 60) ? ` ${Math.floor(seconds % 60)} 秒` : ""}` : "时长待确认";
-      const summary = `<section class="night-review-session"><div class="night-review-session-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12H3v7h4v-7H4Zm16 0h1v7h-4v-7h3Z"/></svg></div><div><p>${practice ? "引导练习" : "音频收听"}</p><h2>${esc(item.title || "本次收听")}</h2><time datetime="${esc(item.endedAt)}">${esc(dateLabel(item.endedAt))} 结束</time></div><div class="night-review-duration"><span>${item.skipped ? "播放进度" : "已听"}</span><strong>${esc(duration)}</strong></div></section>${Array.isArray(item.tracks) && item.tracks.length ? `<details class="night-review-factors"><summary><span>本次播放组合<small>${item.tracks.length} 段 · 共 ${Number(item.duration)} 分钟${item.skipped ? " · 含手动跳段" : ""}</small></span><i aria-hidden="true">＋</i></summary><ol>${item.tracks.map(part => `<li>${esc(part.title)} · ${Number(part.duration)} 分钟</li>`).join("")}</ol></details>` : ""}`;
+      const tracks = Array.isArray(item.tracks) ? item.tracks : [];
+      const minutes = tracks.length && tracks.every(part => Number.isFinite(+part.duration) && +part.duration > 0)
+        ? tracks.reduce((sum, part) => sum + Number(part.duration), 0) : Number(item.duration);
+      const total = Number.isFinite(minutes) && minutes > 0 ? " · 共 " + minutes + " 分钟" : "";
+      const summary = `<section class="night-review-session"><div class="night-review-session-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12H3v7h4v-7H4Zm16 0h1v7h-4v-7h3Z"/></svg></div><div><p>${practice ? "引导练习" : "音频收听"}</p><h2>${esc(item.title || "本次收听")}</h2><time datetime="${esc(item.endedAt)}">${esc(dateLabel(item.endedAt))} 结束</time></div><div class="night-review-duration"><span>${item.skipped ? "播放进度" : "已听"}</span><strong>${esc(duration)}</strong></div></section>${Array.isArray(item.tracks) && item.tracks.length ? `<details class="night-review-factors"><summary><span>本次播放组合<small>${item.tracks.length} 段${total}${item.skipped ? " · 含手动跳段" : ""}</small></span><i aria-hidden="true">＋</i></summary><ol>${item.tracks.map(part => `<li>${esc(part.title)}${Number.isFinite(+part.duration) && +part.duration > 0 ? " · " + Number(part.duration) + " 分钟" : ""}</li>`).join("")}</ol></details>` : ""}`;
       const errorHtml = error && errorSession === item.id ? `<p class="night-review-error" role="alert" tabindex="-1">${esc(error)}</p>` : "";
       const factorText = value.factors.map(key => factors[key]).join("、");
       if (!editing) return `${header}<article class="night-review">${summary}<section class="night-review-saved"><p class="night-review-success" role="status"><span aria-hidden="true">✓</span> 本次感受已保存</p><dl>${practice ? `<div><dt>这次练习</dt><dd>${esc(executions[value.execution] || "未记录")}</dd></div>` : ""}${!practice || value.execution !== "none" ? `<div><dt>你的感受</dt><dd>${esc(feelings[value.helpfulness] || "未记录")}</dd></div>` : ""}<div><dt>其他补充</dt><dd>${esc(factorText || "没有补充")}</dd></div></dl><button class="night-review-edit" data-action="night-review-edit">修改记录 <span aria-hidden="true">↗</span></button></section><p class="night-review-boundary">这是你的感受记录，不会改变戒指测得的数据。</p>${errorHtml}<div class="night-review-actions"><button class="primary" data-action="night-review-back">${destination() === "NIG-10" ? "返回播放历史" : "返回上一页"}</button></div></article>`;

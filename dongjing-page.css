@@ -1,0 +1,57 @@
+#screen[data-page="NIG-00"] {
+  --ink: #202d35;
+  --muted: #55676f;
+  --line: #dbe4e6;
+  --brand-brown: #285a5f;
+  --brand-copper: #32666b;
+  background: linear-gradient(180deg,#e4eef3 0,#f0f5f6 215px,#f5f7f7 420px);
+  color: var(--ink);
+  padding: 6px 18px 112px;
+  font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+.device-shell:has(#screen[data-page="NIG-00"]) { background: #e4eef3; }
+#screen[data-page="NIG-00"] .screen-head { margin: 0 0 12px; align-items: center; min-height: 46px; }
+#screen[data-page="NIG-00"] .screen-head .eyebrow { display: none; }
+#screen[data-page="NIG-00"] .screen-head h1 { margin: 0; font-size: 26px; letter-spacing: .02em; }
+#screen[data-page="NIG-00"] .halo-status.compact { background: #ffffff83; border: 1px solid #ffffffbf; border-radius: 30px; justify-content: center; }
+.dongjing-page { container-type: inline-size; min-width: 0; }
+.dongjing-page button:focus-visible, .dongjing-page input:focus-visible { outline: 2px solid #366c70; outline-offset: 2px; }
+.dongjing-page button:active { opacity: .78; }
+.dongjing-page .dongjing-card {
+  position: relative; display: grid; align-items: center; overflow: hidden;
+  width: 100%; min-height: clamp(142px,44cqw,184px); padding: 18px 20px;
+  border: 0; border-radius: 22px; background: #213d51; color: #fff; text-align: start;
+}
+.dongjing-card-copy { position: relative; display: grid; justify-items: start; gap: 5px; }
+.dongjing-card-title { font-size: 23px; font-weight: 650; line-height: 1.4; letter-spacing: .04em; }
+.dongjing-card-detail { font-size: 13px; line-height: 1.6; color: #f2f6fb; }
+.dongjing-card-link { margin-top: 12px; padding: 0 11px 0 14px; display: flex; gap: 4px; align-items: center; min-height: 32px; color: #213f51; background: #f5fafb; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.dongjing-card-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.dongjing-page .studio-home { position: relative; margin-top: 18px; }
+.dongjing-page .studio-home-header { display: flex; justify-content: space-between; margin: 0; min-height: 44px; }
+.screen .dongjing-page .studio-home-header h2 { margin: 0; font-size: 23px; font-weight: 650; line-height: 1.35; letter-spacing: -.6px; }
+.dongjing-page .studio-mode-picker {
+  display: flex; gap: 25px; background: none; border: 0; border-bottom: 1px solid var(--line);
+  margin: 0 0 14px; padding: 0; border-radius: 0;
+}
+.dongjing-page .studio-mode-picker button { position: relative; font-size: 16px; padding: 0 1px; background: none; box-shadow: none; }
+.dongjing-page .studio-mode-picker button[aria-pressed="true"] { background: none; box-shadow: none; color: #23494f; }
+.dongjing-page .studio-mode-picker button[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 2px; background: #2e6166;
+}
+.dongjing-page .studio-scan-control { flex-direction: row; gap: 5px; padding: 0 2px; color: var(--brand-brown); font-size: 14px; }
+.dongjing-page .studio-scan-control svg { width: 18px; height: 18px; }
+.dongjing-page .studio-my-entry { width: 100%; margin-inline: 0; padding-inline: 14px; background: #fff; border: none; border-radius: 15px; }
+.dongjing-page .studio-my-entry strong { font-size: 15px; }
+.dongjing-page .studio-my-entry > span { font-size: 12px; }
+.dongjing-page .studio-record-link.is-featured { background: #dcece9; border-radius: 16px; padding: 14px 16px; gap: 5px; }
+.dongjing-page .studio-record-status { color: #2d5a5e; }
+.screen .dongjing-page .studio-home-events h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.4; font-weight: 650; }
+.dongjing-page .studio-home-empty h4 { margin: 0 0 10px; font-size: 16px; line-height: 1.5; font-weight: 600; }
+.dongjing-page .studio-event-link img { border-radius: 18px; }
+@container (max-width: 320px) {
+  .dongjing-page .dongjing-card { padding-inline: 15px; }
+  .dongjing-card-title { font-size: 21px; }
+  .dongjing-card-detail { font-size: 12px; }
+  .dongjing-page .studio-my-entry { gap: 6px; padding-inline: 9px; }
+}

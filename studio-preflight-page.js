@@ -26,10 +26,17 @@
       if (latest.hardware) state.membershipHardwareState = latest.hardware;
       return true;
     }
+    function timeGate() {
+      const e = event(id()), start = Date.parse(e?.startsAt);
+      if (!Number.isFinite(start) || !(e?.duration > 0)) return "场次时间待确认，请联系主理人";
+      if (Date.now() < start) return "还未到开课时间";
+      if (Date.now() >= start + e.duration * 60000) return "本场已结束，不能补开活动";
+      return "";
+    }
     function problem() {
       return preparation.problem() || (!state.authVerified || state.accountDeletionStatus === "submitted" ? "请先登录当前账号" : "")
         || (record()?.activityConsent !== true ? "请先确认本次活动记录用途" : "")
-        || (!scopeValid(record(), id()) ? "这条活动记录与当前预约不一致" : "");
+        || (!scopeValid(record(), id()) ? "这条活动记录与当前预约不一致" : "") || timeGate();
     }
     function readiness() {
       const r = record(), ready = preparation.readiness();
@@ -43,10 +50,10 @@
       return Object.entries(state.studioRecords || {}).find(([eventId, r]) => eventId !== id() && !preparation.problem(eventId)
         && r.sessionStarted === true && !r.sessionDone && scopeValid(r, eventId));
     }
-    function key() { return JSON.stringify([baseKey(), readiness(), otherSession()?.[0], error, busy]); }
+    function key() { return JSON.stringify([baseKey(), timeGate(), readiness(), otherSession()?.[0], error, busy]); }
     function footer() {
       const blocked = problem(), ready = readiness(), other = otherSession();
-      if (blocked) return `${button("返回核对预约", "stux-booking", "primary", busy)}<p>${esc(blocked)}</p>`;
+      if (blocked) return `${button("返回核对预约", "stux-booking", "primary", busy)}<p>${timeGate()===blocked?"本次预约的时间以北京时间为准。":esc(blocked)}</p>`;
       if (other) return `${button("继续上一场活动", "stux-other", "primary", busy)}<p>先结束正在进行的活动，再开始这一场</p>`;
       return `${error ? `<p class="studio-preflight-error" role="alert">${esc(error)}</p>` : ""}${busy ? button("正在保存开始记录…", "studio-start", "primary", true) : ready.ready ? button(error ? "重试开始活动" : "开始活动", "studio-start", "primary") : button("返回调整参与方式", "stux-settings", "primary")}${!ready.ready && record()?.mode === "ring" ? button("不使用戒指参加", "stux-basic", "studio-preflight-secondary", busy) : ""}<p>${busy ? "保存成功后进入活动" : "仅开始本次记录，不代表已签到"}</p>`;
     }
@@ -68,7 +75,8 @@
       const draftPresent = draft?.eventId === id() && draft?.bookingId === r?.bookingId && String(draft.text || "").trim() !== saved && Boolean(String(draft.text || "").trim());
       const feelingStatus = saved ? `已保存 · 用户记录${draftPresent ? "；另有未保存草稿" : ""}` : draftPresent ? "有未保存草稿 · 不会带入本次记录" : "未填写 · 不影响参加";
       const body = blocked ? `<section class="studio-preflight-section"><h2>${esc(blocked)}</h2><p>原预约和已保存的记录没有改变。</p></section>` : `${eventRow}<section class="studio-preflight-section"><h2>本次参与</h2><div class="studio-preflight-mode"><span class="studio-preflight-symbol">${r.mode === "ring" ? ringIcon : icon("clock")}</span><div><strong>${r.mode === "ring" ? "用我的 Halo Ring 记录" : "不使用戒指"}</strong>${r.mode === "ring" ? `<p class="studio-preflight-status ${ready.ready ? "is-ready" : "is-warning"}"><i aria-hidden="true"></i>${esc(ready.title)}</p>` : ""}<p>${esc(ready.note)}</p></div>${button("调整", "stux-settings")}</div></section><section class="studio-preflight-feeling"><div><h2>活动前的感受</h2>${button(saved || draftPresent ? "查看" : "记一下", "stux-feeling")}</div><p>${esc(feelingStatus)}</p></section>${other ? `<aside class="studio-preflight-reminder"><span>${icon("clock")}</span><div><strong>还有一场活动未结束</strong><p>${esc(event(other[0]).title)}</p></div></aside>` : `<aside class="studio-preflight-reminder"><span>${icon("clock")}</span><div><strong>到场后再开始</strong><p>跟随带领者的安排，准备好后点击下方按钮。</p></div></aside>`}`;
-      return `<article class="studio-preflight studio-detail" data-preflight-key="${esc(key())}" aria-busy="${busy}"><div class="studio-detail-scroll" tabindex="0" aria-label="开始前确认">${header}${body}</div><footer class="studio-detail-footer" aria-live="polite">${footer()}</footer></article>`;
+      const timeInfo = blocked && blocked===timeGate() ? eventRow + `<p>开课时间 · ${esc(new Date(e.startsAt).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false}))}</p>` : "";
+      return `<article class="studio-preflight studio-detail" data-preflight-key="${esc(key())}" aria-busy="${busy}"><div class="studio-detail-scroll" tabindex="0" aria-label="开始前确认">${header}${timeInfo}${body}</div><footer class="studio-detail-footer" aria-live="polite">${footer()}</footer></article>`;
     }
     function navigate(target) {
       if (busy || !syncStored()) return;

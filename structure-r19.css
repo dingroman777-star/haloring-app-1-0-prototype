@@ -1,0 +1,121 @@
+/* Subpages use the same quiet ink, celadon and copper as the five R18 homes. */
+/* Keep space for form buttons: the tab bar sits in its existing grid row. */
+.device-shell:has(#screen.r19-sub:not([data-page="TOD-12"])) #tabbar{
+  margin:1px 12px 7px;padding:0 6px;border:1px solid #dfe6e6;border-radius:36px;
+  background:#fff;box-shadow:0 3px 16px #203c4310;isolation:isolate
+}
+.device-shell:has(#screen.r19-sub:not([data-page="TOD-12"])) #tabbar button{min-width:0;min-height:44px;padding:5px 1px;gap:1px;border-radius:30px}
+.device-shell:has(#screen.r19-sub:not([data-page="TOD-12"])) #tabbar .halo-tab i{
+  width:40px;height:40px;margin-top:-12px;border:3px solid white;border-radius:50%;
+  background:#21343c;box-shadow:0 3px 8px #122e3924
+}
+.device-shell:has(#screen.r19-sub:not([data-page="TOD-12"])) #tabbar .halo-tab img{filter:brightness(0) invert(1);width:22px;height:22px}
+#screen.r19-sub :is(button,a,summary,input,textarea,select):focus-visible{outline:2px solid #267273;outline-offset:2px}
+#screen.r19-sub :is(button,h1,h2,h3,p,summary){overflow-wrap:anywhere}
+:where(#screen.r19-sub) :where(button,input,textarea,select){max-width:100%}
+#screen.s19{--ink:#1e343c;--muted:#52686c;--s19-deep:#1e3a41;--s19-soft:#e8f1ee;--s19-line:#dce6e3;--s19-teal:#21665f;color:var(--ink);background:#f7f9f8}
+#screen.s19 :is(h1,h2,h3){text-wrap:pretty;line-height:1.4}
+#screen.s19 :is(.primary,.secondary){min-height:46px;border-radius:14px;font-size:15px;font-weight:600}
+#screen.s19 .primary:enabled{color:white;background:var(--s19-deep);border-color:var(--s19-deep)}
+#screen.s19 .primary:disabled{background:#e2e8e6;color:#536462;border-color:transparent}
+#screen.s19 :is(button,summary){cursor:pointer;touch-action:manipulation}
+#screen.s19 button:disabled{cursor:default}
+#screen.s19 :is(.s19-note,.s19-opening){font-size:13px;line-height:1.65;color:var(--muted);margin:5px 0}
+#screen.s19 .s19-group{font-weight:650;font-size:15px;color:var(--ink);margin:18px 0 8px}
+#screen.s19 .s19-sections{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0 17px;border-bottom:1px solid var(--s19-line);gap:0 15px}
+#screen.s19 :is(.s19-jump,.s19-link,.s19-keyword,.s19-question){color:var(--s19-teal);background:none;border:0;min-height:44px;padding:0;text-align:left;font:inherit;font-size:13px;font-weight:600}
+#screen.s19 .s19-jump::after{content:" ↓";font-size:12px}
+#screen.s19 .s19-link{font-size:15px;width:100%;padding:0 15px;background:var(--s19-soft);border-radius:12px;margin-top:12px}
+#screen.s19 .s19-link::after{content:"›";float:right}
+#screen.s19 .s19-question{display:flex;align-items:center;justify-content:space-between;list-style:none}
+#screen.s19 .s19-question::after{content:"＋";font-size:16px}
+#screen.s19 .s19-hint[open] .s19-question::after{content:"－"}
+#screen.s19 .s19-hint{margin-top:14px;border-top:1px solid var(--s19-line)}
+#screen.s19 :is(.s19-risk strong,.s19-risk b){color:#96402f}
+#screen.s19:is([data-page^="ONB-"],[data-page="AUTH-01"],[data-page="SYS-01"],[data-page^="DEV-0"]){background:linear-gradient(160deg,#e6f0f0,#f8faf8 43%,#fff 78%)}
+#screen.s19 :is(.startup-page,.welcome-page,.connect-intro-page,.auth-page,.device-guide-page,.device-scan-page){background:transparent}
+#screen.s19 .s19-welcome{margin:0;text-align:center;color:#425b60;font-size:15px;line-height:1.75}
+#screen.s19 .welcome-brand{padding:12px 0 30px;gap:24px}
+#screen.s19 .welcome-shop{border:0;color:var(--s19-teal);background:none}
+#screen.s19 .auth-registration-note{text-align:left;font-size:14px;margin-top:8px}
+#screen.s19 .auth-login-form{gap:17px;margin-top:27px}
+#screen.s19 .auth-fields{gap:5px;min-width:0}
+#screen.s19 .auth-fields>div{min-width:0}
+#screen.s19 .auth-actions{margin-top:0;padding-top:6px}
+#screen.s19 .s19-field{display:block;font-size:13px;line-height:1.5;color:var(--muted)}
+#screen.s19 :is(.auth-phone-control,.auth-code-control){border-bottom:1px solid #abbdbb}
+#screen.s19 .auth-action-hint{margin:0;text-align:left}
+#screen.s19 .auth-consent-copy button{padding-block:5px}
+#screen.s19 .auth-consent{margin-bottom:8px}
+#screen.s19 .connect-intro-photo{border-radius:26px 26px 72px 26px}
+#screen.s19 .connect-intro-description{max-width:20em;margin-inline:auto}
+#screen.s19 .permission-item{background:white;padding:14px;border:1px solid var(--s19-line);border-radius:16px;margin-bottom:10px}
+#screen.s19 .permission-item-heading{align-items:center}
+#screen.s19 .permission-item :is(p,small){margin-left:0;line-height:1.6}
+#screen.s19 .permission-item-heading h2{margin:0}
+#screen.s19 .legal-document-list{background:white;border-radius:17px;padding-inline:15px}
+#screen.s19 .legal-document-row:last-child{border-bottom:0}
+#screen.s19 .al-brand{padding-block:20px}
+#screen.s19 .body-intro-hero{padding:24px 8px}
+#screen.s19 .body-intro-hero h1{font-size:25px}
+#screen.s19 .body-intro-hero p{font-size:15px}
+#screen.s19 .s19-path{display:flex;list-style:none;gap:5px;padding:0;margin:0 0 7px}
+#screen.s19 .s19-path li{flex:1;min-width:0;border-top:3px solid #d9e2e0;font-size:12px;line-height:1.5;color:#5d7174;padding:7px 0}
+#screen.s19 .s19-path .s19-done{border-color:#89ada6}
+#screen.s19 .s19-path [aria-current]{color:#1d5551;font-weight:650;border-color:#23655e}
+#screen.s19 .device-guide-heading h1{font-size:26px}
+#screen.s19 .device-guide-steps{background:#fff;padding:12px 14px;border-radius:16px;border:1px solid var(--s19-line)}
+#screen.s19 .device-guide-steps li{font-size:14px;line-height:1.65}
+#screen.s19 .device-guide-photo{max-height:140px}
+#screen.s19 .device-scan-option[aria-pressed="true"]{background:#e1efeb;border:2px solid #20665f}
+#screen.s19 .s19-pair{border-radius:17px;background:white;padding:0 14px;border:1px solid var(--s19-line)}
+#screen.s19 .s19-pair :is(.device-bind-ring,.device-bind-account){background:none;border:0;margin:0;padding:15px 0}
+#screen.s19 .s19-pair .device-bind-account{border-top:1px solid var(--s19-line)}
+#screen.s19 .device-bind-note{color:#824628;background:#fbf1e9;border-radius:12px;padding:12px 14px}
+#screen.s19 .device-wear-photo{border-radius:20px}
+#screen.s19 .device-wear-tips section{border-bottom:1px solid var(--s19-line);padding-block:14px}
+#screen.s19 .initial-sync-steps{padding:6px 16px;border:1px solid var(--s19-line);background:white;border-radius:18px}
+#screen.s19 .s19-hardware{padding:12px 14px 14px;border-radius:22px;background:linear-gradient(135deg,#deece9,#f0f4ef)}
+#screen.s19 .s19-hardware .device-home-picker{margin:0;padding:0;background:none;color:var(--s19-teal);min-height:42px}
+#screen.s19 .s19-hardware .device-home-hero{display:grid;grid-template-columns:46px 1fr;gap:3px 13px;text-align:left;padding:10px 0 16px;margin:0}
+#screen.s19 .s19-hardware .device-home-symbol{grid-row:span 2;width:40px;height:52px;align-self:center;margin:0}
+#screen.s19 .s19-hardware .device-home-name{font-size:21px;margin:0}
+#screen.s19 .s19-hardware .device-home-connection{justify-content:flex-start;margin:0}
+#screen.s19 .s19-hardware .device-home-facts{margin:0;border:none;border-radius:14px}
+#screen.s19 .s19-hardware .device-home-actions{margin:12px 0 0}
+#screen.s19 .s19-hardware .device-home-message{font-size:12px;line-height:1.55}
+#screen.s19 .device-home-list{margin-block:16px}
+#screen.s19 .device-info-update,#screen.s19 .dm-preflight{background:var(--s19-soft);border:0;padding:16px;border-radius:18px}
+#screen.s19 .device-info-facts{margin:0 0 22px}
+#screen.s19 .as-account{background:var(--s19-soft);border-radius:18px;padding:18px}
+#screen.s19 .as-account .as-session{margin:15px 0 0;padding:0;border:none;background:transparent}
+#screen.s19 .as-account .as-session h2{display:none}
+#screen.s19 .as-actions{padding-bottom:22px}
+#screen.s19 .as-delete{margin-top:0}
+#screen.s19 .ad-intro{border-left:3px solid #ad6346;padding-left:12px}
+#screen.s19 :is(.ad-notes,.ad-assets,.ad-actions,.dm-section,.dm-support,.pp-section,.ns-section){scroll-margin-top:12px}
+#screen.s19 :is(.pp-summary,.ns-footnote,.gs-note,.sc-privacy,.ad-demo){line-height:1.65;font-size:13px}
+#screen.s19 .s19-readonly{border-top:1px solid var(--s19-line);padding-top:16px}
+#screen.s19 .s19-keywords:not([hidden]){display:flex;gap:16px}
+#screen.s19 .hc-categories{margin-block:6px 14px}
+#screen.s19 .fb-form textarea{min-height:146px;font-size:15px;line-height:1.7}
+#screen.s19 .fb-field-heading+.s19-note{margin:0 0 8px}
+#screen.s19 .sc-status{background:var(--s19-soft);border:0;border-radius:16px}
+@media(max-width:760px){
+  .device-shell:has(#screen.r19-sub){height:calc(var(--hal-viewport-height,100dvh) - 48px);min-height:0}
+}
+@media(max-width:355px),(max-height:710px){
+  #screen.s19 .auth-login-form{gap:4px;margin-top:14px}
+  #screen.s19 .auth-fields{gap:2px}
+  #screen.s19 .auth-consent{margin:0}
+  #screen.s19 .auth-action-hint:empty{display:none}
+  #screen.s19 .device-guide-photo{max-height:95px}
+  #screen.s19 .s19-path{margin-bottom:0}
+  #screen.s19 .device-guide-heading h1{font-size:23px}
+  #screen.s19 .s19-sections{gap:0 10px}
+  #screen.s19 .s19-jump{font-size:12px}
+  #screen.s19 .welcome-brand{gap:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  #screen.r19-sub *,#screen.r19-sub *::before,#screen.r19-sub *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}

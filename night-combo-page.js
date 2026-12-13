@@ -47,7 +47,7 @@
     function body() {
       const plan = playlist.plan(), recommendation = playlist.recommendation(), session = current();
       const selected = plan.mode === "recommendation" && plan.recommendationId === recommendation.id && plan.ids.join("|") === recommendation.ids.join("|");
-      return `<div class="night-screen night-home night-combo"><header class="night-home-header"><div><p>EVENING</p><h1>夜间</h1></div>${button("播放历史", "go:NIG-10", "night-home-history")}</header>${wake()}${currentCard()}
+      return `<div class="night-screen night-home night-combo"><header class="night-home-header"><div><button type="button" class="night-home-return" data-action="previous" aria-label="返回上一页">‹ 返回</button><p>EVENING</p><h1>夜间</h1></div>${button("播放历史", "go:NIG-10", "night-home-history")}</header>${wake()}${currentCard()}
         <section class="night-combo-recommend"><div class="night-combo-kicker"><img src="${symbol}" alt="" width="24" height="28"><span>AI 推荐组合</span><small>演示</small></div>
           <div class="night-combo-goals" role="group" aria-label="今晚想怎么放松">${Object.entries(goals).map(([key, label]) => `<button data-action="night-combo:goal:${key}" aria-pressed="${(state.nightRecommendationGoal || "relax") === key}">${label}</button>`).join("")}</div>
           <h2>${esc(recommendation.title)}</h2><p class="night-combo-reason">${esc(recommendation.reason)}</p>${list(recommendation.tracks)}

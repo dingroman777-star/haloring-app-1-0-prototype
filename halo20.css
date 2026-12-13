@@ -1,0 +1,19 @@
+.h20-sheet, .h20-slip {display:grid;gap:8px;line-height:1.55;overflow-wrap:anywhere;min-width:0;}
+.h20-sheet button:not(.primary,.secondary),.h20-slip button:not(.primary,.secondary),.h20 .hal-header-actions>button:not(.hal-header-control) {border:0;background:#f2f5f3;color:#214043;border-radius:12px;padding:10px;font:inherit;}
+.h20-slip p,.h20-slip h2 {margin:0;}
+.h20 .hal-chat-footer {max-height:58cqh;overflow:auto;}
+.h20 .hal-messages small,.h20 .message small {display:block;opacity:.85;margin:0 0 6px;}
+.h20 .hal-reply-content,.h20 .message,.h20-ref {overflow-wrap:anywhere;}
+.h20 .hal-chat-scroll,.h20 .hal-messages,.h20 .hal-chat-footer {min-width:0;}
+.h20-row {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px;font-size:13px;}
+.h20-row button,.h20-ref button {font:inherit;color:#294642;min-height:36px;border:none;background:none;padding:6px;white-space:nowrap;}
+.h20-row button:hover,.h20-ref button {text-decoration:underline;}
+.h20-ref,.h20-call,.h20-care {background:#e8f0ea;color:#233c38;padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.6;}
+.h20-ref {display:flex;align-items:center;gap:8px;}
+.h20-ref span {flex:1;max-height:5em;overflow:auto;}
+.h20-care {margin-top:12px;width:100%;}
+.h20-call {text-align:center;}
+.h20 textarea#h20-private {font:inherit;min-width:0;height:52px;padding:12px 0;border:none;resize:none;}
+.h20 .hal-chat-footer .composer-send {font-size:13px;}
+.h20 button:focus-visible,.h20 textarea:focus-visible {outline:2px solid #377f90;outline-offset:1px;}
+@container (max-height:520px) {.h20 .r-companion {display:none;}.h20 .hal-empty {justify-content:flex-start;}}

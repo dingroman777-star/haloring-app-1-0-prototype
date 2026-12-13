@@ -13,7 +13,7 @@
   const rankLabel = level => `${rankName(level)} · ${rankEnglish(level)}`;
   const awardNames = { management: '团队协作积分', leadership: '组织发展积分' };
   const version = level => `DEMO-L${level}-20260915`;
-  const ranks = level => level === 4 ? [3, 2] : level === 3 ? [2, 1] : [];
+  const ranks = level => level === 4 ? [3, 2] : level === 3 ? [2, 1] : level === 2 ? [1] : [];
   const entityFieldsValid = s => String(s.companyName||'').trim().length >= 2 && /^[0-9A-Z]{15,20}$/.test(String(s.taxNumber||'').trim().toUpperCase());
   const entityReady = s => s.entity === 'verified' && entityFieldsValid(s);
   function initial(level = 0) {

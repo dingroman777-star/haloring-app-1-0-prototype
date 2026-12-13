@@ -128,7 +128,7 @@
       else if (r.batteryFixture === "ready" && state.deviceStatus === "low") state.deviceStatus = "connected";
       d.checkedAt = now; d.availableVersion = newer("1.1.0", value) ? "1.1.0" : null;
       d.checkStatus = d.availableVersion ? "available" : "current"; d.requiresReadback = false;
-      d.capabilities = ["睡眠", "心率", "HRV", "呼吸率", "活动"];
+      d.capabilities = ["睡眠", "心率", "HRV", "活动"];
       const f = state.deviceHub?.accounts?.[r.accountRef]?.facts;
       if (object(f)) f[r.targetId] = { ...(object(f[r.targetId]) ? f[r.targetId] : {}), batteryPercent: d.batteryPercent, batteryRecordedAt: d.batteryRecordedAt };
       r.status = "complete"; r.completedAt = now;

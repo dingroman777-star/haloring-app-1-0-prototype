@@ -27,7 +27,13 @@
     online:{startsAt:'2026-09-18T19:30:00+08:00',endsAt:'2026-09-18T20:30:00+08:00',preparation:'提前检查网络和声音，准备好想了解的产品问题。',room:true},
     offline:{startsAt:'2026-09-22T14:00:00+08:00',endsAt:'2026-09-22T17:00:00+08:00',address:'杭州 · 演示教学中心，1 楼接待区（原型示例地点）',arrival:'请提前 15 分钟到场，向接待人员出示本页报名状态。实际地址以正式通知为准。'}
   };
-  events.forEach(event=>Object.assign(event,eventDetails[event.id]||{}));
+  events.forEach((event,index)=>{
+    Object.assign(event,eventDetails[event.id]||{});
+    if(typeof window==='undefined')return;
+    const date=new Date(Date.now()+28800000+[4,9,16,22,30][index]*86400000).toISOString().slice(0,10);
+    for(const key of ['startsAt','endsAt'])if(event[key])event[key]=date+event[key].slice(10);
+    event.date=date;
+  });
   const eventPhase=(event,now=Date.now())=>{
     if(event.status==='已取消')return 'cancelled';
     if(event.status==='待发布'||!Number.isFinite(Date.parse(event.startsAt))||!Number.isFinite(Date.parse(event.endsAt)))return 'unpublished';

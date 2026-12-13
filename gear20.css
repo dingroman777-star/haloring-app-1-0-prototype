@@ -1,0 +1,8 @@
+.my-home .my-home-device.gear-brief {padding:14px;justify-content:space-between}
+.my-home .gear-brief span {min-width:0;text-align:left}
+.my-home .gear-brief small {display:block;text-align:left;margin-top:4px;line-height:1.55}
+.gear-tools {display:flex;flex-wrap:wrap;gap:6px;margin-block:6px 12px}
+.gear-tools .tw-small {padding:9px 10px;font-size:13px}
+.gear-list small {display:block}
+.gear-list .tw-box {margin-bottom:10px}
+.device-home .device-home-picker[hidden] {display:none}

@@ -48,7 +48,7 @@
   window.HaloDemoSessionReady = true;
   document.addEventListener("DOMContentLoaded", () => {
     const button = document.createElement("button");
-    button.type = "button"; button.id = "demo-tools"; button.textContent = "演示";
+    button.type = "button"; button.id = "demo-tools"; button.textContent = "会话";
     button.setAttribute("aria-label", "原型演示工具");
     document.querySelector(".stage-tools")?.prepend(button);
     const dialog = document.createElement("dialog");

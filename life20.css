@@ -1,0 +1,23 @@
+.lf {font-size:14px;line-height:1.55;min-width:0;color:#203638;overflow-wrap:anywhere}
+.lf :where(p, h3) {line-height:1.65;margin:10px 0}
+.lf small {display:block;color:#54696b;font-size:12px;line-height:1.6}
+.lf label {display:block;margin:10px 0 4px;font-size:14px}
+.lf label.lf-check {display:flex;align-items:center;gap:8px;cursor:pointer}
+.lf label.lf-check input {height:20px;width:20px;accent-color:#27585d}
+.lf label input:not([type=checkbox]) {display:block;width:100%;border:1px solid #d5dfde;background:#fff;color:#203638;padding:10px;font:inherit;border-radius:10px;box-sizing:border-box}
+.lf button {cursor:pointer;line-height:1.5;font-family:inherit}
+.lf .lf-button {border:0;border-radius:11px;background:#edf3f2;color:#234849;min-height:40px;padding:8px 12px;font-size:13px;font-weight:600;margin:5px 5px 3px 0}
+.lf .lf-primary {background:#23565a;color:#fff}
+.lf .lf-row {display:flex;width:100%;border:0;background:none;color:inherit;align-items:center;justify-content:space-between;text-align:left;gap:10px;padding:11px 0;min-height:48px}
+.lf .lf-row strong {font-size:15px;line-height:1.45}
+.lf .lf-row i {font-size:20px;font-style:normal;color:#4a686b}
+.lf :is(section,.lf-row) + :is(section,.lf-row) {border-top:1px solid #dde7e6}
+.lf section {padding:10px 0}
+.lf :focus-visible {outline:2px solid #26646c;outline-offset:2px}
+.lf details {padding:10px 0;border-bottom:1px solid #dee5e4}
+.lf summary {cursor:pointer}
+.dongjing-page > .lf, .studio-course-detail > .lf {background:#fff;margin:12px 0;padding:12px 16px;border:1px solid #e0e9e9;border-radius:15px}
+.dongjing-page > .lf .lf-row {padding:4px 0}
+.studio-course-detail .studio-course-video[hidden] {display:none}
+.lf-audio video {opacity:0}
+.lf-audio::after {content:"音频模式 · 演示片无声";position:absolute;inset:30% 0 auto;text-align:center;color:#fff}

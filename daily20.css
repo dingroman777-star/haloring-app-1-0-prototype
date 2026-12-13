@@ -1,0 +1,16 @@
+.day20 {margin:14px 0;overflow-wrap:anywhere;}
+.day20 article {border-top:1px solid #dfe7e4;padding-block:12px;}
+.day20 small {margin-top:5px;}
+.day20 article .tw-small {margin:9px 8px 0 0;}
+.day20 summary {font-size:14px;padding-block:10px;cursor:pointer;}
+.day20 details {margin-bottom:6px;}
+.day20 .tw-choice button,.ins-page .day20 .tw-small {flex:1;background:#e8f0ed;padding:8px;min-height:40px;}
+.day20 .tw-choice .current {background:#214041;}
+.day20 .tw-link,.ins-page .day20 .tw-link {color:#26574b;justify-content:space-between;}
+.ins-feature {background:linear-gradient(130deg,#f9f8f0,color-mix(in srgb,var(--day20-tone,#94a18c) 55%,white));}
+.ins-feature .ins-shades i:first-child,.ins-feature .ins-shades i:nth-child(3){background:var(--day20-tone,#94a18c);}
+#day20-error {color:#982f28;}
+.day20-symptoms {font-size:13px;}
+.day20-symptoms .tw-choice button {flex:none;}
+#screen button[data-action="day20:ask"] {padding-inline:10px;font-size:14px;color:#234843;}
+#screen .unbound-detail .day20 {margin:16px;}

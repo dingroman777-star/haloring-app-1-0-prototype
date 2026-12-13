@@ -303,6 +303,10 @@
     screen.addEventListener("toggle", event => {
       if (state.current === "TOD-09" && event.target.matches(".report-complete details")) { capture(); persist(); }
     }, true);
-    return { body, handle, enter, back, backFromExternal, restore, historyFields, capture, afterRender, resume, reviewControls, openMonth };
+    function reviewContext() {
+      if (blocked() || demo) return null;
+      return {panel:book().view.panel,report:availableReports().find(r=>r.id===book().view.id),nights:validNights(book())};
+    }
+    return { body, handle, enter, back, backFromExternal, restore, historyFields, capture, afterRender, resume, reviewControls, openMonth, reviewContext };
   };
 })();

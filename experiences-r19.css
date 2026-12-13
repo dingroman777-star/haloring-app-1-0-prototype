@@ -1,0 +1,131 @@
+/* R19. Three deliberately different reading modes: a night queue, an event
+   ticket and a shopping receipt. No changes to the five R18 home screens. */
+#screen .ex-r19 {
+  --ex-ink:#213b3d; --ex-muted:#536966; --ex-line:#d7e4df; --ex-base:#eef4f1;
+  --ex-emphasis:#285e56; --ex-paper:#fff;
+}
+#screen .ex-r19 [hidden] { display:none !important }
+#screen .ex-r19 .ex-link {
+  display:inline-flex; justify-content:center; align-items:center; width:auto; min-height:44px;
+  min-width:44px; margin:0; padding:7px 6px; background:none; border:0;
+  color:var(--ex-emphasis); font-size:13px; line-height:1.5; font-weight:600; cursor:pointer;
+}
+#screen .ex-r19 :is(.ex-caption,.ex-count,.ex-deadline) {
+  font-size:13px; color:var(--ex-muted); line-height:1.65; margin:8px 0 12px; overflow-wrap:anywhere;
+}
+#screen .ex-r19 .ex-search {
+  appearance:auto; width:100%; min-height:44px; font:inherit; font-size:14px; margin:4px 0 12px;
+  padding:8px 12px; border:1px solid var(--ex-line); border-radius:12px; background:var(--ex-paper); color:var(--ex-ink);
+}
+#screen .ex-r19 .ex-search::placeholder {color:#5a6e6a}
+#screen .ex-r19 :is(button,summary,input,select,textarea,a):focus-visible {outline:2px solid var(--ex-emphasis); outline-offset:-2px}
+#screen .ex-r19 .ex-stages {display:flex; align-items:stretch; list-style:none; gap:6px; padding:0; margin:0 0 14px}
+#screen .ex-stages li {flex:1; padding:7px 0; font-size:12px; text-align:center; line-height:1.4; color:var(--ex-muted); border-bottom:3px solid var(--ex-line)}
+#screen .ex-stages li[aria-current] {color:var(--ex-ink); border-color:var(--ex-emphasis); font-weight:650}
+#screen .ex-r19.night-screen {
+  --ex-muted:#c1d1cb; --ex-emphasis:#f0d3ab; --night-home-ink:#f4f2ec;
+  --night-home-muted:#bbc9c4; --night-home-line:#43554d; --night-home-copper:#f0d3ab;
+}
+#screen .ex-r19 .night-home-header > div {display:flex; gap:12px;align-items:center}
+#screen .ex-r19 .night-home-header h1 {font-size:22px}
+#screen .ex-r19 .night-combo-wake {min-height:58px; margin-bottom:14px; padding:8px 12px}
+#screen .ex-r19 .night-combo-plan {padding:14px 0 18px; margin:0 0 14px; border-bottom:1px solid var(--night-home-line)}
+#screen .ex-r19 .night-combo-plan .night-combo-heading h2 {font-size:21px;font-weight:600}
+#screen .ex-r19 .night-combo-plan > .night-home-primary {min-height:50px; border-radius:28px; font-size:16px}
+#screen .ex-r19 .night-combo-recommend {border:0; padding:0; background:transparent}
+#screen .ex-r19 .night-combo-goals button[aria-pressed=true] {background:#335044; border-color:#729387}
+#screen .ex-r19 .night-combo-total strong, #screen .ex-r19 .night-combo-wake b {font-variant-numeric:tabular-nums; color:#f1d9b7}
+#screen .ex-r19 .night-detail-fit {margin:8px 0 16px; padding:10px 0}
+#screen .ex-r19 .night-library-summary {margin-bottom:4px}
+#screen .ex-r19 .night-combo-catalog .is-selected {border-inline-start:3px solid #b7cda8; padding-left:10px}
+#screen .ex-r19 .night-combo-player-list [aria-current=step] {border-left:3px solid var(--ex-emphasis);padding-left:8px}
+#screen .ex-r19 .night-player-toggle {min-height:62px; border-radius:32px}
+#screen .ex-r19 .night-combo-order-actions {justify-content:space-between}
+#screen .ex-r19 .night-combo-order-actions button {min-height:44px}
+#screen .ex-r19 .nw-time {padding-block:15px}
+#screen .ex-r19 .nw-time input {font-size:24px; font-variant-numeric:tabular-nums}
+#screen .ex-r19 .nw-preview {background:#233b32;padding:12px;border-radius:12px}
+#screen .ex-r19 .nsound-row {min-height:72px; padding-inline:10px}
+#screen .ex-r19 .nsound-row:has(:checked) {background:#294037; border-radius:10px}
+#screen .ex-r19 .na-dismiss {background:#ebdcc4;color:#1b3025;border:0;font-weight:600; min-height:52px}
+#screen .ex-r19 .na-snooze {background:none;color:#f3eee3; border:1px solid #8ba197; min-height:46px}
+#screen .ex-r19 .nm-hero {padding-block:26px}
+#screen .ex-r19 .night-morning .ex-caption {text-align:center;margin:16px 0}
+#screen .ex-r19 .nh-filter {min-height:44px;padding-inline:6px}
+#screen .ex-r19 .nh-card {border:0;border-bottom:1px solid #44544a;border-radius:0;background:none;padding-inline:0}
+#screen .ex-r19 .nh-review-link {min-height:44px}
+#screen .ex-r19 .ns-status {margin-top:12px}
+#screen .ex-r19 .ns-status-row, #screen .ex-r19 .ns-faq summary {min-height:52px}
+#screen .ex-r19 .nf-hero {padding-block:18px}
+#screen .ex-r19 .nf-control {padding-block:16px}
+#screen .ex-r19 .nf-control:has([aria-checked=true]) {border-color:#83998e; background:#263b32}
+/* Studio ticket: keep the event and decision in the same viewport. */
+#screen .ex-r19 .studio-detail-scroll {padding-inline:clamp(14px,4.6vw,20px); scroll-padding:16px}
+#screen .ex-r19 .studio-detail-footer {padding:11px 16px max(12px,env(safe-area-inset-bottom)); border-top:1px solid var(--ex-line)}
+#screen .ex-r19 .studio-detail-footer .primary {border-radius:25px}
+#screen .ex-r19 .studio-detail-footer p {font-size:12px; line-height:1.5}
+#screen .ex-r19 .studio-booking-event {padding:12px; margin:0 0 15px; background:var(--ex-base); border-radius:14px; border:0}
+#screen .ex-r19 .studio-booking-event h2 {font-size:17px;color:var(--ex-ink);line-height:1.42}
+#screen .ex-r19 .studio-booking-event p {font-size:12px;color:var(--ex-muted)}
+#screen .ex-r19 .studio-detail-info summary {min-height:48px}
+#screen .ex-r19 .studio-home-current {margin:10px 0 0}
+#screen .ex-r19 .studio-course-player-head .ex-link {margin-left:auto}
+#screen .ex-r19 .studio-course-brief {margin-top:12px;border:0; background:var(--ex-base);padding:12px;border-radius:12px}
+#screen .ex-r19 .studio-course-outline-head {display:flex;justify-content:space-between;align-items:start;gap:6px}
+#screen .ex-r19 .studio-course-outline-head .ex-link {flex:0 0 auto}
+#screen .ex-r19 .studio-course-lesson[aria-current] {border-left:3px solid var(--ex-emphasis);background:var(--ex-base)}
+#screen .ex-r19 .studio-code-symbol {margin-block:6px}
+#screen .ex-r19 .studio-code-scan:disabled {color:var(--ex-muted); background:none; border:0; padding:0; min-height:30px; margin-block:2px; font-size:12px}
+#screen .ex-r19 .studio-confirm-status {padding:16px 8px; margin-top:6px}
+#screen .ex-r19 .studio-detail-image {max-height:172px;object-fit:cover}
+#screen .ex-r19 .studio-detail-facts {padding-block:10px; margin:0}
+#screen .ex-r19 .studio-booking-cost {border-top:1px dashed #a7bdb7; padding-top:14px}
+#screen .ex-r19 .studio-payment-hero {padding-block:14px}
+#screen .ex-r19 .ex-deadline {padding:8px 12px;border-inline-start:3px solid #a7804d; background:#faf5ed;color:#6b4d2c}
+#screen .ex-r19 .studio-preparation-check:has(input:checked) strong {color:var(--ex-emphasis)}
+#screen .ex-r19 .studio-feeling-editor textarea {min-height:126px;line-height:1.75}
+#screen .ex-r19 .studio-preflight-feeling {padding-block:12px}
+#screen .ex-r19 .studio-session-timer {padding:18px 10px; margin:4px 0 12px; background:#1d3937;color:#fff; border-radius:20px}
+#screen .ex-r19 .studio-session-timer :is(p,output) {color:#f4f8f6}
+#screen .ex-r19 .studio-session-timer output {font-variant-numeric:tabular-nums}
+#screen .ex-r19 .studio-session-away {margin:8px 0 16px;text-align:center}
+#screen .ex-r19 .studio-report-state {margin:4px 0 18px;padding-block:12px}
+#screen .ex-r19 .studio-post-feeling blockquote {padding:6px 12px; margin:10px 0; border-left:3px solid #619182; font-size:15px; line-height:1.65}
+#screen .ex-r19 .team-measurements > svg {display:block; width:100%; height:auto; max-width:100%; flex:none}
+#screen .ex-r19 .team-measurements text {font-size:12px;fill:#4c635c}
+#screen .ex-r19 .studio-next-dates {margin-block:10px}
+#screen .ex-r19 .studio-next-metric[open] {background:var(--ex-base);padding-inline:10px}
+#screen .ex-r19 .studio-benefit-values {padding-block:10px; border-top:1px dashed #a7bdb7}
+#screen .ex-r19 .studio-benefit-values .is-number {font-variant-numeric:tabular-nums; color:var(--ex-emphasis)}
+#screen .ex-r19 .studio-contact-intro {margin:16px 0 0;font-size:16px;font-weight:600;color:var(--ex-ink)}
+#screen .ex-r19 .studio-contact-choice:has([aria-checked=true]) .studio-contact-value {font-weight:600;color:var(--ex-emphasis)}
+#screen .ex-r19 .studio-history-card {padding-inline:0;background:none;border:0;border-top:1px solid var(--ex-line);border-radius:0}
+#screen .ex-r19 .studio-record-danger {margin-top:2px}
+/* Shop: catalogue, SKU selection and settlement keep different action priority. */
+#screen .ex-r19 .ex-buyable {margin:4px 0;padding-inline:12px;border:1px solid var(--ex-line);border-radius:22px}
+#screen .ex-r19 .ex-buyable[aria-pressed=true] {background:var(--ex-ink);color:white}
+#screen .ex-r19 .select-catalog-product {padding-block:16px}
+#screen .ex-r19 .select-detail-disclosure summary {min-height:48px}
+#screen .ex-r19 .select-detail-selection {margin-block:6px}
+.select-sku-sheet .select-sku-sizes {grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#screen .ex-r19 .ex-cart-summary {display:flex;align-items:center;justify-content:space-between; min-height:40px;gap:8px;padding-block:4px;border-bottom:1px solid var(--ex-line); color:var(--ex-ink); font-weight:600;font-size:14px}
+#screen .ex-r19 .select-cart-line:has(input:checked) .select-cart-price {color:#713e1c}
+#screen .ex-r19 .select-cart-scroll > .ex-cart-summary {margin-inline:clamp(16px, 6vw, 24px)}
+#screen .ex-r19 .select-cart-quantity button {min-width:42px;min-height:42px}
+#screen .ex-r19 .select-checkout-amounts {border-top:1px dashed #abbaaf;font-variant-numeric:tabular-nums}
+#screen .ex-r19 .select-coupon-available .ex-caption {margin-inline:0;font-size:13px}
+#screen .ex-r19 .select-address-card.is-selected {background:var(--ex-base);border-color:#688a7d}
+#screen .ex-r19 .select-payment-details {margin-block:16px;padding-block:16px;border-top:1px dashed #a7bdb7;overflow-wrap:anywhere}
+#screen .ex-r19 .select-orders-card-footer {border-top:1px dashed #c9d5cf}
+#screen .ex-r19 .select-order-detail-delivery {border-left:3px solid #64897f;padding-left:12px}
+#screen .ex-r19 .select-aftersale-products summary {text-wrap:balance;overflow-wrap:anywhere}
+#screen .ex-r19 .select-aftersale-types label:has(input:checked) {background:var(--ex-base)}
+#screen .ex-r19 .as-progress-timeline .is-current {font-weight:600;color:var(--ex-emphasis);background:var(--ex-base);border-radius:8px}
+#screen .ex-r19 .as-progress-details summary {min-height:48px}
+@media (max-width:355px){
+  .select-sku-sheet .select-sku-sizes {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #screen .ex-r19 .studio-detail-footer {padding-inline:12px}
+  #screen .ex-r19 .studio-detail-scroll {padding-inline:14px}
+  #screen .ex-r19 .studio-detail-footer > button {font-size:14px; padding-inline:7px}
+  #screen .ex-r19 .night-combo-goals button {padding-inline:4px}
+}

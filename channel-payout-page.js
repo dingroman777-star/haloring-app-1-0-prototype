@@ -105,7 +105,7 @@
         const submitHintNode = document.getElementById("payout-submit-hint"); if (submitHintNode) submitHintNode.textContent = submitHint();
         const errorNode = document.getElementById("payout-error"); if (errorNode) errorNode.textContent = error;
         const bankError = document.getElementById("payout-bank-error"); if (bankError) bankError.textContent = error;
-        const bankButton = root.querySelector('[data-action="commercial:payout-bank-save"]'); if (bankButton) { bankButton.disabled=busy||!bankConfirmed; bankButton.textContent=busy?'正在保存…':'确认保存收款信息'; }
+        const bankButton = root.querySelector('[data-action="commercial:payout-bank-save"]'); if (bankButton) { bankButton.disabled=busy||!bankConfirmed; bankButton.setAttribute('aria-disabled', String(bankButton.disabled)); bankButton.textContent=busy?'正在保存…':'确认保存收款信息'; }
       }
       function guard() {
         if (!onPage()) return false;

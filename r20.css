@@ -1,0 +1,44 @@
+.r-home .r-forecast h1 button.weather-link {display:inline-flex;align-items:center;color:inherit;font:inherit;letter-spacing:inherit;padding:5px 0 0;border:none;background:none;cursor:pointer}
+.r-home .weather-link .r-icon{width:18px;height:18px;margin-left:4px;stroke-width:1.75}
+.r-hero[data-phase="3"] {background:linear-gradient(#64789626,transparent)}
+.tw-shelf{padding:10px 18px 18px;background:white}
+.tw-shelf .tw-row{border:0;font-size:16px}
+.tw-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:5px}
+.tw-rail article{position:relative;flex:0 0 82%;scroll-snap-align:start;background:#e6efeb;border-radius:17px;overflow:hidden}
+.tw-rail article:nth-child(2){background:#f6eee3}
+.tw-rail article:nth-child(3){background:#e8eff6}
+.tw-rail article>button:first-child{width:100%;text-align:left;color:#1b363e;background:none;border:0;padding:16px;display:grid;gap:5px}
+.tw-rail button strong {font-size:17px}
+.tw-rail button small,.tw-rail button.tw-skip{font-size:12px;color:#425a5e}
+.tw-rail .tw-skip{position:absolute;top:3px;right:4px;background:none;border:none;padding:12px}
+.r20-dialog {max-height: min(810px,90dvh); overflow:auto; overscroll-behavior:contain; width:min(415px,100%); border-radius:22px; color:#1e333b; font-size:14px; line-height:1.55; padding:0 20px 20px; overflow-wrap:anywhere}
+.r20-dialog > header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;padding:14px 0;z-index:3}
+.r20-dialog > header h2 {margin:0;font:inherit;font-weight:700;font-size:19px}
+.r20-dialog > header button {font-size:23px;border:0;border-radius:50%;background:#f1f5f4;color:#39534b;width:36px;height:36px}
+.r20-dialog p {font-size:14px;line-height:1.65;margin:8px 0 12px}
+.r20-dialog :where(input:not([type=checkbox],[type=radio],[type=range]),select,textarea),.tw-field{width:100%;max-width:100%;border:1px solid #d6dfdc;border-radius:11px;background:white;font:inherit;padding:10px;color:#1c3133;margin:4px 0 12px}
+.r20-dialog :where(button){font:inherit;cursor:pointer;min-height:36px}
+.r20-dialog .primary,.r20-dialog .secondary {width:100%;margin-top:7px;min-height:44px;font-size:14px}
+.toast.show{z-index:110}
+.tw-box,.tw-link,.tw-note,.tw-row,.tw-list {box-sizing:border-box;font-family:inherit;text-align:left;letter-spacing:normal;color:#1c3439;line-height:1.55}
+.tw-list {padding:16px;display:grid;gap:12px;align-content:start}
+.tw-box {padding:15px 16px;background:#fff;border:1px solid #dfe7e4;border-radius:16px;font-size:14px}
+.tw-box h2,.tw-box h3,.tw-box p {margin:0 0 8px;line-height:1.55}
+.tw-box h2{font-size:18px}.tw-box h3{font-size:16px}
+.tw-note,.tw-box small,.tw-link small,.tw-row small {display:block;font-size:12px;font-weight:400;color:#566b70}
+.tw-link,.tw-row {border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 0;font-size:14px;background:none;border-bottom:1px solid #e8eeed;font-weight:600;min-height:46px}
+.tw-link::after {content:"›";font-size:19px;color:#63817d}
+.tw-link:last-child,.tw-row:last-child {border-bottom:none}
+.tw-choice{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tw-choice button,.tw-small {background:#f1f5f4;color:#284944;border:none;padding:9px 11px;font-size:13px;border-radius:12px}
+.tw-choice button[aria-pressed=true],.tw-small.current{background:#203e40;color:white}
+.tw-main{width:100%;background:#1e383d;color:#fff;padding:12px;font:inherit;font-weight:600;border:0;border-radius:24px;margin-top:8px}
+.tw-main:disabled,.tw-choice button:disabled{opacity:.48;cursor:default}
+.tw-page {padding:16px;min-height:100%;background:#f5f7f6;color:#1f3134;font-size:14px}
+.tw-page>header {display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.tw-page>header h1{font-size:21px;margin:0}
+.tw-page>.tw-box{margin-bottom:10px}
+.tw-page :is(button,input,select):focus-visible,.r20-dialog :focus-visible{outline:2px solid #377f90;outline-offset:2px}
+.tw-page .tw-back{width:36px;height:36px;background:white;border:none;border-radius:50%;font-size:22px}
+@media(max-width:480px){.modal-backdrop:has(.r20-dialog){padding:8px;place-items:end center}.r20-dialog{max-height:90dvh;padding-inline:16px}}
+@media(prefers-reduced-motion:reduce){.r20-dialog *,.tw-page *{scroll-behavior:auto!important;transition:none!important}}

@@ -1,0 +1,99 @@
+/* Shared shell exclusively on the five Tab roots. */
+.device-shell:has(.dongjing-page,.hal-chat-page,.sel18,.my-home,.ins-page) {
+  position:relative; grid-template-rows:30px minmax(0,1fr) 0;
+}
+.device-shell:has(.dongjing-page,.hal-chat-page,.sel18,.my-home,.ins-page) .device-status { font-size:12px; color:var(--r-ink); }
+#screen:is([data-page="NIG-00"],[data-page="SEL-01"],[data-page="MY-01"],[data-page="HAL-01"]) {
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  scroll-padding-bottom:100px;
+}
+#tabbar .halo-tab.active i { outline:2px solid #b8793f; outline-offset:1px; }
+.r-home .r-date { display:flex; align-items:center; justify-content:center; gap:12px; min-height:31px; margin-top:4px; }
+.r-home .r-forecast h1 { margin:16px 0 19px; letter-spacing:.055em; font-size:clamp(34px,10.3cqw,44px); }
+.r-home .r-tag { background:rgba(255,255,255,.72); padding:6px 14px; font-size:13px; }
+.r-home .r-prompt { gap:6px; margin-top:4px; border-radius:34px; background:#fffaf1e6; padding:4px 15px 4px 6px; color:#51453a; font-size:clamp(11px,3.15cqw,13px); border:1px solid #e7ceab77; text-align:left; }
+.r-prompt img { object-fit:contain; }
+.r-prompt span { line-height:1.55; }
+.r-core { box-shadow:0 -5px 26px #35413b06; }
+.r-home .r-metric { border-radius:16px; gap:7px; }
+.r-home .r-metric strong { font-variant-numeric:tabular-nums; }
+.r-home .r-below .r-heading { margin-top:18px; }
+.r-home .r-cycle { background:linear-gradient(110deg,#faefec,#f5e5e2); }
+.r-home .r-tools button { min-height:71px; }
+@container (max-height:720px) {
+ .r-home .r-forecast h1 { margin:10px 0 12px; font-size:clamp(33px,9.7cqw,40px); }
+ .r-home .r-prompt img { width:28px; height:28px; }
+ .r-home .r-prompt { margin-top:0; padding-block:1px; }
+ .r-home .r-date { margin-top:0; min-height:24px; }
+}
+@container (max-height:630px) {
+ .r-home .r-forecast h1 { margin:6px 0; font-size:31px; }
+ .r-home .is-waiting .r-forecast h1 { font-size:22px; }
+ .r-home .r-tag { min-height:28px; padding:3px 10px; font-size:12px; }
+ .r-home .r-hero { padding-bottom:10px; }
+}
+/* A single calm conversation surface; the composer never scrolls off the page. */
+.device-shell:has(.hal-chat-page) { background:#f8ede0; }
+#screen[data-page="HAL-01"] { padding:0 0 85px; background:#faf8f4; }
+#screen .hal-chat-page:not(.hup-page) {
+  color:var(--r-ink); background:linear-gradient(180deg,#f8ede0,#faf8f4 67%);
+  container-type:size; --ink:var(--r-ink); --muted:#5c6869;
+}
+#screen .hal-chat-page.is-empty:not(.hup-page) {
+  background:radial-gradient(ellipse 57% 38% at 49% 26%,#fffdf7 10%,transparent 100%),
+    linear-gradient(180deg,#f8ede0 1%,#faefe4 22%,#faf8f4 65%);
+}
+.hal-chat-page:not(.hup-page) .hal-chat-header { padding:5px 20px 6px; }
+.hal-chat-page:not(.hup-page) .hal-chat-header h1 { font-size:27px; letter-spacing:-.035em; }
+.hal-chat-page:not(.hup-page) .hal-header-actions { gap:2px; background:#ffffff9c; padding:0 3px; border-radius:28px; }
+.hal-chat-page:not(.hup-page) .hal-header-control { background:none; border:none; border-radius:50%; font-size:13px; }
+.hal-chat-page .hal-empty { padding:4px 0; align-items:center; justify-content:center; }
+.hal-chat-page .r-companion { position:relative; width:100%; display:grid; place-items:center; margin:0 0 12px; }
+.r-companion::before,.r-companion::after { content:""; position:absolute; width:66%; height:64%; border-radius:50%; border:1px solid #cf9a5b42; transform:rotate(-12deg); }
+.r-companion::after { transform:rotate(13deg); border-color:#cc9e722b; }
+.r-companion .hal-welcome-ip { position:relative; z-index:1; width:clamp(92px,19cqh,146px); height:auto; margin:0; }
+.hal-chat-page .hal-empty h2 { font-size:clamp(21px,6.1cqw,26px); font-weight:620; }
+.hal-chat-page .hal-empty>p { margin:7px 0 0; color:#625f58; }
+.hal-chat-page .hal-empty .hal-source-chip { background:#fff9; margin-top:10px; border-radius:30px; align-self:center; }
+.hal-chat-page .hal-empty .hal-source-chip button { min-height:36px; }
+.hal-chat-page .hal-starters { margin-top:clamp(12px,3cqh,24px); background:#fffc; border-radius:21px; padding:1px 16px; gap:0; }
+.hal-chat-page .hal-starters>button { padding:8px 0; min-height:54px; border:0; border-radius:0; justify-content:flex-start; gap:10px; }
+.hal-chat-page .hal-starters>button+button { border-top:1px solid #e4e6e477; }
+.hal-chat-page .r-topic { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#f8eddd; color:#946931; }
+.hal-starters button:nth-child(2) .r-topic { background:#ecf0fa; color:#4b6287; }
+.hal-starters button:nth-child(3) .r-topic { background:#f9edee; color:#a3576d; }
+.hal-starters .r-topic svg { width:20px; height:20px; }
+.hal-chat-page .hal-starters .hal-ui-icon { margin-left:auto; }
+.hal-chat-page .halo-journey-nudge { padding:13px 16px; border-radius:19px; background:#e8efe9; }
+.hal-chat-page .halo-journey-nudge small { font-size:12px; }
+.hal-chat-page .halo-journey-nudge strong { margin-top:3px; font-size:14px; }
+.hal-chat-page:not(.hup-page) .hal-chat-footer { background:#faf8f4; padding:4px 16px 0; }
+.hal-chat-page .r-quota { text-align:center; font-size:12px; color:#586560; margin:0 0 4px; }
+.hal-chat-page:not(.hup-page) .halo-composer { border-radius:27px; padding:2px 6px; gap:3px; background:white; border:1px solid #e0e4df; }
+.hal-chat-page:not(.hup-page) .halo-composer #chat-input { border:0; background:none; padding-inline:6px; font-size:15px; }
+.hal-chat-page:not(.hup-page) .composer-tool { background:transparent; border:0; border-radius:50%; }
+.hal-chat-page:not(.hup-page) .composer-send { background:#223c3f; color:white; }
+.hal-chat-page .hal-composer-meta { justify-content:center; min-height:32px; font-size:11px; gap:6px; }
+.hal-chat-page .hal-composer-meta button { padding:6px 4px; min-height:32px; font-size:11px; text-decoration:underline; text-underline-offset:2px; }
+@container(max-height:600px) {
+  .hal-chat-page .hal-empty { justify-content:flex-start; }
+  .hal-chat-page .r-companion { margin:0 0 6px; }
+  .hal-chat-page .r-companion img { width:80px; }
+  .hal-chat-page .hal-starters>button { min-height:44px; padding:6px 0; }
+  .hal-chat-page .halo-journey-nudge { margin-top:9px; padding:10px 12px; }
+}
+@container(max-height:495px) {
+  .hal-chat-page .hal-empty>p { display:none; }
+  .hal-chat-page .r-companion img { width:60px; }
+  .hal-chat-page .r-companion { margin-bottom:2px; }
+  .hal-chat-page .hal-starters { margin-top:10px; }
+  .hal-chat-page .hal-chat-header { padding-block:2px; }
+  .hal-chat-page .hal-starters>button { padding-block:4px; }
+  .hal-chat-page .halo-journey-nudge { padding-block:8px; }
+}
+@media(max-width:760px) {
+  .device-shell:has(.dongjing-page,.hal-chat-page,.sel18,.my-home,.ins-page) { height:calc(100dvh - 44px); min-height:0; }
+  .device-shell:has(.dongjing-page,.hal-chat-page,.sel18,.my-home,.ins-page) { grid-template-rows:23px minmax(0,1fr) 0; }
+  .device-shell:has(.dongjing-page,.hal-chat-page,.sel18,.my-home,.ins-page) .device-status { padding:6px 18px 0; font-size:11px; }
+  .device-shell:has(.hal-chat-page) { height:calc(var(--hal-viewport-height,100dvh) - 44px); }
+}

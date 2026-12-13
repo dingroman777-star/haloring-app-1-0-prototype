@@ -239,3 +239,4 @@
 .night-completion-error { margin: 12px 0; padding: 14px; border: 1px solid #bca477; border-radius: 14px; }
 .night-completion-error p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; }
 .night-completion-error button { min-height: 44px; padding: 10px 16px; border: 1px solid #bca477; border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.night-combo .night-home-return { display:block; min-height:44px; padding:0 6px 0 0; border:0; background:transparent; color:var(--night-home-copper, #d7a675); font:inherit; cursor:pointer; }

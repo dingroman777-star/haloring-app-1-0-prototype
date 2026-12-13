@@ -13,7 +13,7 @@
     ['AGT-03','电子签署','第三方电子签署的本地模拟，不调用真实服务'],
     ['AGT-04','签约与生效进度','签署完成、待审核、待生效及身份生效分开'],
     ['AGT-05','代理中心','仅展示各状态汇总金额；不展示比例与计算过程'],
-    ['AGT-06','我的团队','L4 分列 L3/L2；L3 分列 L2/L1，仅本人团队'],
+    ['AGT-06','我的团队','L4 分列 L3/L2，L3 分列 L2/L1，L2 仅 L1，L1 仅汇总。仅本人团队'],
     ['AGT-07','商学院','内容、课程、测评、资料和工具统一留在 App'],
     ['AGT-08','商学院内容','内容阅读、课程学习与测评交互'],
     ['AGT-09','主体认证','L3/L4 企业或个体工商户主体与授权签署人核验'],
@@ -57,9 +57,9 @@
     if (!active()) return `${head}${note('代理身份尚未生效，暂不能查看服务订单。')}${route('查看申请进度',scenario==='application'?'AGT-04':'CHN-01')}${route('返回我的','MY-01',true)}`;
     const records = orderRecords();
     if (!records) return `${head}${note('订单记录暂未取得，请重试。已有记录没有被清空。',true)}${action('重新获取','refresh')}${route('返回代理中心','AGT-05',true)}`;
-    const filter = data.orderFilter === 'activated' ? 'activated' : 'all';
-    const shown = filter === 'activated' ? records.filter(r=>r.progress==='设备已激活') : records;
-    return `${head}<p>查看你负责的服务订单与设备激活进度。</p><div class="p-grid"><div class="p-stat"><span>服务订单</span><strong>${records.length} 笔</strong></div><div class="p-stat"><span>设备已激活</span><strong>${records.filter(r=>r.progress==='设备已激活').length} 笔</strong></div></div><div class="p-tabs" aria-label="服务订单筛选">${[['all','全部'],['activated','设备已激活']].map(([id,label])=>`<button data-action="partner:order-filter:${id}" aria-pressed="${filter===id}">${label}</button>`).join('')}</div><section aria-label="服务订单列表">${shown.map(r=>`<article class="p-card p-order"><span class="p-order-top"><small>订单 ${e(r.id)}</small></span><strong>${e(r.title)}</strong><span class="p-pill">${e(r.progress)}</span></article>`).join('')||`<div class="p-card"><h2>${records.length?'暂无符合条件的订单':'暂无服务订单'}</h2><p>${records.length?'换个筛选条件看看。':'产生服务订单后，会在这里显示。'}</p>${records.length?action('查看全部','order-filter:all',true):''}</div>`}</section>${route('查看经营首页','AGT-05',true)}${route('订单有疑问？联系客服','HELP-03',true)}`;
+    const filter = ['activated','remaining'].includes(data.orderFilter) ? data.orderFilter : 'all';
+    const shown = filter === 'all' ? records : records.filter(r=>(r.progress==='设备已激活')===(filter==='activated'));
+    return `${head}<p>查看你负责的服务订单与设备激活进度。</p><div class="p-grid"><div class="p-stat"><span>服务订单</span><strong>${records.length} 笔</strong></div><div class="p-stat"><span>设备已激活</span><strong>${records.filter(r=>r.progress==='设备已激活').length} 笔</strong></div></div><div class="p-tabs" aria-label="服务订单筛选">${[['all','全部'],['activated','已激活'],['remaining','其他状态']].map(([id,label])=>`<button data-action="partner:order-filter:${id}" aria-pressed="${filter===id}">${label}</button>`).join('')}</div><section aria-label="服务订单列表">${shown.map(r=>`<article class="p-card p-order"><span class="p-order-top"><small>订单 ${e(r.id)}</small></span><strong>${e(r.title)}</strong><span class="p-pill">${e(r.progress)}</span></article>`).join('')||`<div class="p-card"><h2>${records.length?'暂无符合条件的订单':'暂无服务订单'}</h2><p>${records.length?'换个筛选条件看看。':'产生服务订单后，会在这里显示。'}</p>${records.length?action('查看全部','order-filter:all',true):''}</div>`}</section>${route('订单有疑问？联系客服','HELP-03',true)}`;
   }
   const totals = () => {
     const ledger = base.getPartnerLedger?.(context);
@@ -127,11 +127,11 @@
     return `${title(`签署 ${agreementName()}`,'合作签约',active()?'AGT-05':'CHN-11')}${steps()}<p>请核对本次协议，确认后进入电子签署。签署完成后，仍需等待审核与身份生效。</p><div class="p-card">${facts([['申请等级',`${M.rankLabel(data.target)}`],['签署身份',M.party(data).subject],['签署主体',M.party(data).holder],['协议版本',M.version(data.target)]])}${row(agreementName(),data.read?'已阅读 · 可以重新查看':'查看本次协议内容','go:AGT-02')}</div>${data.target>=3?`<div class="p-card">${row('主体与签署人',M.entityReady(data)?'已认证 · 继续使用有效主体':data.entity==='failed'?'认证未通过 · 可重新提交':'必填企业名称与税号，再认证签署人','go:AGT-09')}</div>`:''}<label class="p-check"><input id="partner-consent" type="checkbox" ${data.consent?'checked':''} ${!data.read?'disabled':''}><span>我已阅读并同意《${agreementName()}》，确认由本人或授权签署人签署。</span></label>${action('进入电子签署','sign',false,!data.read||!data.consent||!entityReady)}${note(!data.read?'请先打开并阅读协议。':!entityReady?'请先完成主体与签署人认证。':!data.consent?'阅读不会自动勾选，请主动确认。':'可以中途离开，回来后继续本次签约。')}`;
   }
   function agreementPage() {
-    return `${title(agreementName(),'协议阅读','AGT-01')}<span class="p-pill">${e(M.version(data.target))}</span>${note('本页为交互演示文本，不是可签署的正式合同。')}<article class="p-card p-article"><h3>一、合作身份</h3><p>本次申请等级为 ${M.rankLabel(data.target)}。签署人应核对本人身份；经营主体签署时，应确认主体信息与授权关系。</p><h3>二、服务与行为规范</h3><p>提供真实的产品介绍与售后协助，不承诺医疗效果、固定收入或未经确认的权益。具体权利义务以正式协议为准。</p><h3>三、收益与结算</h3><p>收益以已确认的服务与结算记录为准。对账、调整、结算条件和争议处理应在正式协议中明确，首页只展示结果汇总。</p><h3>四、签署与生效</h3><p>阅读和勾选不等于完成电子签署。签署后等待审核；审核通过后，完成必要资料核验并收到生效结果，新的合作身份才生效。</p><h3>五、留存与退出</h3><p>保留协议版本、签署时间及回执。合作结束后的历史协议与结算记录应可查阅。</p></article>${action('已阅读，返回确认','read')}`;
+    return `${title(agreementName(),'协议阅读','AGT-01')}<span class="p-pill">${e(M.version(data.target))}</span>${note('本页为交互演示文本，不是可签署的正式合同。')}<article class="p-card p-article"><h3>一、合作身份</h3><p>本次申请等级为 ${M.rankLabel(data.target)}。签署人应核对本人身份；经营主体签署时，应确认主体信息与授权关系。</p><h3>二、服务与行为规范</h3><p>提供真实的产品介绍与售后协助，不承诺医疗效果、固定收入或未经确认的权益。具体权利义务以正式协议为准。</p><h3>三、收益与结算</h3><p>收益以已确认的服务与结算记录为准。对账、调整、结算条件和争议处理应在正式协议中明确，首页只展示结果汇总。</p><h3>四、签署与生效</h3><p>阅读和勾选不等于完成电子签署。签署后等待审核；审核通过后，完成必要资料核验并收到生效结果，新的合作身份才生效。</p><h3>五、留存与退出</h3><p>保留协议版本、签署时间及回执。合作结束后的历史协议与结算记录应可查阅。</p></article>${data.phase==='reading'?action('已阅读，返回确认','read'):route('返回签约与进度','AGT-04')}`;
   }
   function signingPage() {
     if(data.phase!=='signing') return progressPage();
-    return `${title('电子签署','第三方签署 · 本地模拟','AGT-01')}<div class="p-card"><span class="p-pill">待本人确认</span><h2>${agreementName()}</h2><p>核对本次协议与签署人，确认后完成签署。</p>${facts([['签署方',M.party(data).holder+(M.party(data).subject==='企业或个体工商户'?' · 授权签署人':'')],['协议版本',M.version(data.target)]])}</div>${note('当前仅模拟第三方签署回执，不采集笔迹、身份证或企业印章，不签订真实合同。')}${action('确认签署（模拟）','signed')}${action('暂不签署，稍后继续','cancel',true)}`;
+    return `${title('电子签署','第三方签署 · 本地模拟','AGT-04')}<div class="p-card"><span class="p-pill">待本人确认</span><h2>${agreementName()}</h2><p>核对本次协议与签署人，确认后完成签署。</p>${facts([['签署方',M.party(data).holder+(M.party(data).subject==='企业或个体工商户'?' · 授权签署人':'')],['协议版本',M.version(data.target)]])}</div>${note('当前仅模拟第三方签署回执，不采集笔迹、身份证或企业印章，不签订真实合同。')}${action('确认签署（模拟）','signed')}${action('暂不签署，稍后继续','cancel',true)}`;
   }
   function progressPage() {
     if (['rejected','amending','withdrawn'].includes(data.phase)) return recoveryPage();
@@ -141,7 +141,7 @@
   }
   function recoveryPage(withdraw=false) {
     if(withdraw&&!['reading','signing','reviewing','rejected','amending'].includes(data.phase)||!withdraw&&!['rejected','amending','withdrawn'].includes(data.phase))return progressPage(); const withdrawn=data.phase==='withdrawn', amendment=data.phase==='amending';
-    return `${title(withdraw?'撤回本次申请':withdrawn?'本次申请已撤回':amendment?'更正资料与补充说明':'申请审核未通过','合作申请',data.level?'AGT-05':'CHN-11')}${note(withdraw?'撤回只结束本次办理，原资料、签署记录和已有合作身份均保留。':withdrawn?'原记录已保留。重新办理需要再次阅读、确认并签署。':(data.reviewFeedback?.reason||'请核对申请资料并补充说明。')+' 已有合作身份与原签署记录保留。')}${data.receipt?facts([['签署回执',data.receipt.id],['协议版本',data.receipt.version]]):''}${withdraw?action('确认撤回本次申请','withdraw')+route('暂不撤回，返回进度','AGT-04',true):withdrawn?action('重新办理','restart'):amendment?`${correctionFields()}<label for="partner-amendment">补充说明</label><textarea id="partner-amendment" class="p-select" maxlength="500" placeholder="请说明已核对或补充的内容">${e(data.amendment)}</textarea>${action('保存更正并继续','resubmit')}`:action('补充说明并重新提交','amend')}${!withdraw&&!withdrawn?route('撤回本次申请','CHN-14',true):''}${route('查看申请资料','CHN-07',true)}${route('联系支持','HELP-03',true)}`;
+    return `${title(withdraw?'撤回本次申请':withdrawn?'本次申请已撤回':amendment?'更正资料与补充说明':'申请审核未通过','合作申请',data.level?'AGT-05':'CHN-11')}${note(withdraw?'撤回只结束本次办理，原资料、签署记录和已有合作身份均保留。':withdrawn?'原记录已保留。重新办理需要再次阅读、确认并签署。':(data.reviewFeedback?.reason||'请核对申请资料并补充说明。')+' 已有合作身份与原签署记录保留。')}${data.receipt?facts([['签署回执',data.receipt.id],['协议版本',data.receipt.version]]):''}${withdraw?action('确认撤回本次申请','withdraw')+route('暂不撤回，返回进度','AGT-04',true):withdrawn?action('重新办理','restart'):amendment?`${correctionFields()}<label for="partner-amendment">补充说明</label><textarea id="partner-amendment" class="p-select" maxlength="500" placeholder="请说明已核对或补充的内容">${e(data.amendment)}</textarea>${action('保存更正并继续','resubmit')}`:action('更正资料或补充说明','amend')}${!withdraw&&!withdrawn?route('撤回本次申请','CHN-14',true):''}${route('查看申请资料','CHN-07',true)}${route('联系支持','HELP-03',true)}`;
   }
   const academyEntry=()=>`<div class="p-academy-entry">${row('商学院','课程、我的学习、课程安排与资料工具','go:AGT-07')}</div>`;
   function applicantCenter(){
@@ -151,14 +151,14 @@
   function home() {
     if(!active()) return applicantCenter();
     const balances=totals();
-    return `${title('代理中心','HALO PARTNER','MY-01')}${academyEntry()}${row('推广工具','推广名片与分享链接','go:CHN-26')}<div class="p-card p-hero"><div class="p-identity">${rankMark(data.level)}<span class="p-pill">已生效</span></div><p>可提现金额（元）</p><strong>${M.money(balances[1])}</strong><p>每一笔服务，都有记录。</p></div><div class="p-grid p-balances">${M.statuses.filter((_,i)=>i!==1).map((s,i)=>{const k=[0,2,3][i];return `<div class="p-stat"><span>${s}（元）</span><strong>${M.money(balances[k])}</strong></div>`;}).join('')}</div>${balances[1]===null?note('金额暂未取得，请重新读取；不会将未知金额显示为零。',true):''}${route('申请提现','CHN-23')}${data.phase!=='active'?row('查看本次申请进度',M.rankLabel(data.target)+' · 原身份继续有效','go:AGT-04'):''}<div class="p-card">${row('服务订单','订单记录与设备激活进度','go:CHN-20')}${row('我的团队',M.ranks(data.level).length?'按合作身份，分别查看人数和名单':'查看当前团队情况','go:AGT-06')}${row('合作协议与晋升',data.level===4?'当前合作协议与历史签署记录':'晋升申请、办理进度与已签协议','go:AGT-11')}</div><p style="font-size:12px">各状态金额已合并展示。</p>`;
+    return `${title('代理中心','HALO PARTNER','MY-01')}${academyEntry()}${row('推广工具','推广名片与分享链接','go:CHN-26')}<div class="p-card p-hero"><div class="p-identity">${rankMark(data.level)}<span class="p-pill">已生效</span></div><p>可提现金额（元）</p><strong>${M.money(balances[1])}</strong></div><div class="p-grid p-balances">${M.statuses.filter((_,i)=>i!==1).map((s,i)=>{const k=[0,2,3][i];return `<div class="p-stat"><span>${s}（元）</span><strong>${M.money(balances[k])}</strong></div>`;}).join('')}</div>${balances[1]===null?note('金额暂未取得，请重新读取；不会将未知金额显示为零。',true):''}${route('提现与提现记录','CHN-23')}${data.phase!=='active'?row('查看本次申请进度',M.rankLabel(data.target)+' · 原身份继续有效','go:AGT-04'):''}<div class="p-card">${row('服务订单','订单记录与设备激活进度','go:CHN-20')}${row('我的团队',M.ranks(data.level).length?'按合作身份，分别查看人数和名单':'查看当前团队情况','go:AGT-06')}${row('合作协议与晋升',data.level===4?'当前合作协议与历史签署记录':'晋升申请、办理进度与已签协议','go:AGT-11')}</div>`;
   }
   function teamPage() {
     if(!active()) return progressPage();
     // Only the current rank's authorized groups are included; do not render hidden lower teams.
     const groups=M.ranks(data.level).map((rank,index)=>({rank,members:Array.from({length:index?5:3},(_,i)=>({id:`DEMO-${rank}0${i+1}`,name:`伙伴 ${['安宁','小禾','云舟','林间','晴川'][i]}`}))}));
     const selected=groups.find(g=>g.rank===data.teamRank)||groups[0];
-    return `${title('我的团队')}<p>点击身份卡片，切换查看对应名单。</p><div class="p-grid" aria-label="选择团队身份">${groups.map(g=>`<button class="p-stat p-team-choice" data-action="partner:team-rank:${g.rank}" aria-pressed="${g.rank===selected.rank}" aria-controls="partner-team-list">${rankMark(g.rank)}<strong class="p-count">${g.members.length}<small> 人</small></strong><span class="p-choice-hint">${g.rank===selected.rank?'正在查看':'查看名单 →'}</span></button>`).join('')}</div>${selected?`<section id="partner-team-list" class="p-card" aria-live="polite" aria-label="${e(M.rankLabel(selected.rank))}名单"><div class="p-team-heading">${rankMark(selected.rank)}<small>${selected.members.length} 人</small></div>${selected.members.map(r=>`<div class="p-row"><span class="p-person"><i class="p-avatar" aria-hidden="true">${e(r.name.slice(-1))}</i><span><b>${e(r.name)}</b><small>${e(r.id)}</small></span></span></div>`).join('')}</section>`:note('当前身份暂无可查看的团队名单。')}`;
+    return `${title('我的团队')}${groups.length>1?'<p>按合作身份切换名单。</p>':groups.length?'':'<section class="p-card"><h2>团队汇总</h2><p>人数暂未取得。当前身份仅显示汇总，不开放成员名单。</p></section>'}<div class="p-grid" aria-label="选择团队身份">${groups.map(g=>`<button class="p-stat p-team-choice" data-action="partner:team-rank:${g.rank}" aria-pressed="${g.rank===selected.rank}" aria-controls="partner-team-list">${rankMark(g.rank)}<strong class="p-count">${g.members.length}<small> 人</small></strong><span class="p-choice-hint">${g.rank===selected.rank?'正在查看':'查看名单 →'}</span></button>`).join('')}</div>${selected?`<section id="partner-team-list" class="p-card" aria-live="polite" aria-label="${e(M.rankLabel(selected.rank))}名单"><div class="p-team-heading">${rankMark(selected.rank)}<small>${selected.members.length} 人</small></div>${selected.members.map(r=>`<div class="p-row"><span class="p-person"><i class="p-avatar" aria-hidden="true">${e(r.name.slice(-1))}</i><span><b>${e(r.name)}</b><small>${e(r.id)}</small></span></span></div>`).join('')}</section>`:route('返回代理中心','AGT-05',true)}`;
   }
   function contractsPage() {
     const underway=data.phase!=='active';
@@ -198,17 +198,20 @@
     if(id==='AGT-01')return signingHome(); if(id==='AGT-02')return agreementPage(); if(id==='AGT-03')return signingPage();
     if(id==='AGT-04')return progressPage(); if(id==='AGT-05')return home(); if(id==='AGT-06')return teamPage();
     if(id==='AGT-07')return academy(); if(id==='AGT-08')return article(); if(id==='AGT-09')return entityPage();
-    return `${title('收款与税务资料','身份开通','AGT-04')}${note('本轮只演示原有核验门槛，不收集真实银行卡或税务信息。')}<div class="p-card">${facts([['收款身份',M.party(data).subject],['收款主体',M.party(data).holder],['收款资料',payoutReady()?'已核验':'待核验'],['税务资料',payoutReady()?'已核验':'待核验']])}</div>${action('模拟资料核验完成','payout',false,data.phase!=='pending')}`;
+    return `${title('收款与税务资料','身份开通','AGT-04')}${note('本轮只演示原有核验门槛，不收集真实银行卡或税务信息。')}<div class="p-card">${facts([['收款身份',M.party(data).subject],['收款主体',M.party(data).holder],['收款资料',payoutReady()?'已核验':'待核验'],['税务资料',payoutReady()?'已核验':'待核验']])}</div>${data.phase==='pending'&&!payoutReady()?action('模拟资料核验完成','payout'):route(data.phase==='active'?'返回代理中心':'查看申请进度',data.phase==='active'?'AGT-05':'AGT-04')}`;
   }
   const original = {render:base.render,handle:base.handleAction,input:base.handleInput,review:base.reviewControls};
   const bridged = id => id==='CHN-19'||id==='CHN-07'&&(application().partySchema===1||application().revision>0)&&eligibleForReview(context.applicationContext?.()||{})||/^CHN-(11|12|13|14|15|16|17|18)$/.test(id)&&eligibleForReview(context.applicationContext?.()||{});
+  let reviewScope='';
   base.render = (item,ctx) => {
     item={...item,id:navigation.resolve(item.id)};
-    load(ctx);
+    const ok=load(ctx);
     if(restricted()&&!item.id.startsWith('AGT-'))return original.render(item,ctx);
     if(!item.id.startsWith('AGT-')&&!bridged(item.id)&&!orderRoute(item.id))return original.render(item,ctx);
-    const firstRender=data===null, ok=load(ctx), session=ctx.applicationContext?.()||{};
-    if(firstRender&&ok)queueMicrotask(()=>ctx.render?.());
+    const session=ctx.applicationContext?.()||{};
+    // The inspector is painted before the first route can read its demo identity.
+    // Refresh once per scope so pending-review controls also work on a direct link.
+    if(ok&&reviewScope!==storageKey){reviewScope=storageKey;queueMicrotask(()=>ctx.render?.());}
     const eligible = eligibleForReview(session);
     const body=!session.signedIn?`${title('请先登录')}${route('登录后继续','AUTH-01')}`:!eligible&&item.id==='AGT-05'?applicantCenter():!eligible?`${title('请先完成申请资料')}${note('请填写个人或企业申请资料后继续签约。培训与测评在商学院独立学习；身份与资料在签署后由后台统一审核。')}${route('继续原申请','CHN-01')}`:!ok?note(error,true):page(item.id.startsWith('AGT-')||orderRoute(item.id)||['CHN-07','CHN-12','CHN-13','CHN-14'].includes(item.id)?item.id:data.phase==='active'?'AGT-05':'AGT-04');
     return `<section class="partner-page" data-partner-scope="${e(storageKey)}" data-partner-revision="${data?.revision??-1}">${body}${error&&ok?note(error,true):''}</section>`;
@@ -237,7 +240,7 @@
     if(name==='order-open'||name==='order-filter'){
       if(name==='order-open'){ctx.go('CHN-20');return true;}
       if(session.page!=='CHN-20'||!active()){ctx.render();ctx.flash('请从当前账号的服务订单继续');return true;}
-      if(!['all','activated'].includes(value))return true;
+      if(!['all','activated','remaining'].includes(value))return true;
       if(commit({...data,revision:data.revision+1,orderFilter:value}))ctx.render();return true;
     }
     if(name==='team-rank'){

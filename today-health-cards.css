@@ -1,0 +1,101 @@
+/* Keep Today cards scoped to the new home section; leave Health Data detail unchanged. */
+#screen[data-page="TOD-01"] .today-stack .body-weather.weather-with-art { padding: 14px 16px; }
+#screen[data-page="TOD-01"] .today-stack .weather-with-art .today-weather-heading { gap: 7px; }
+#screen[data-page="TOD-01"] .today-stack .weather-with-art .bw-artwork { width: clamp(92px, 29vw, 116px); height: 77px; }
+#screen[data-page="TOD-01"] .today-stack .weather-with-art h2 { margin: 6px 0 0; }
+#screen[data-page="TOD-01"] .today-stack .weather-with-art .today-card-link { margin-top: 9px; }
+#screen[data-page="TOD-01"] .today-stack .today-record-entry { min-height: 58px; border-radius: 12px; color: var(--ink); }
+#screen[data-page="TOD-01"] .today-stack .today-record-entry strong { font-size: 14px; }
+.today-rhythm-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.today-rhythm-icon, .today-data-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+.today-rhythm-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--rose-soft); color: var(--rose); }
+.today-rhythm-icon .domain-icon { width: 20px; height: 20px; }
+.today-rhythm-copy { flex: 1; min-width: 0; }
+.today-rhythm-copy strong { display: block; font-size: 16px; line-height: 1.35; }
+.today-rhythm-copy small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.today-data { min-width: 0; margin-top: 4px; }
+.today-data-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.screen .today-data-header h2 { margin: 0; font-size: 18px; }
+.today-data-header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.today-data-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 9px 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sage-soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.today-data-status { margin-top: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.today-data-status[data-state="partial"] { background: var(--gold-soft); }
+.today-data-status strong { font-size: 13px; line-height: 1.45; }
+.screen .today-data-status p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.today-data-metrics { margin-top: 5px; }
+.today-data-metrics > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 9px; border-radius: 8px; color: var(--sage); font-size: 13px; font-weight: 600; list-style: none; cursor: pointer; }
+.today-data-metrics > summary::-webkit-details-marker { display: none; }
+.today-data-metrics > summary .metrics-hide, .today-data-metrics[open] > summary .metrics-show { display: none; }
+.today-data-metrics[open] > summary .metrics-hide { display: inline; }
+.today-data-metrics[open] > summary .today-data-chevron { transform: rotate(90deg); }
+.today-data-metrics-body .today-metric { min-height: 64px; }
+.today-data-chevron { flex: none; color: var(--muted); font-size: 19px; line-height: 1; }
+.today-data-group { margin-top: 12px; }
+.today-data-group[data-today-data-group="sleep"] { margin-top: 8px; }
+.screen .today-data-group h3 { margin: 0 0 6px; color: var(--ink); font-size: 13px; line-height: 1.4; }
+.today-data-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.today-data-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+.today-metric, .today-data-tool {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  min-height: 84px;
+  gap: 4px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.today-data-tool { min-height: 64px; }
+.today-metric-top { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.today-metric-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.today-metric-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px; line-height: 1.25; }
+.today-metric-value strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.today-metric-value small, .today-metric-detail { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.today-metric.is-empty .today-metric-value strong { color: var(--muted); font-size: 14px; }
+.today-metric[data-health-metric="sleep"] .today-data-icon { background: var(--gold-soft); color: var(--gold); }
+.today-metric[data-health-metric="heart"] .today-data-icon { background: var(--rose-soft); color: var(--rose); }
+.today-data button:focus-visible, .today-data-metrics > summary:focus-visible, .today-rhythm-entry:focus-visible, .today-record-entry:focus-visible { outline: 2px solid var(--brand-copper); outline-offset: 2px; }
+@media (max-width: 360px) {
+  .today-metric, .today-data-tool { padding-inline: 8px; }
+  .today-metric-top { gap: 4px; }
+  .today-data-icon { width: 21px; height: 21px; }
+}

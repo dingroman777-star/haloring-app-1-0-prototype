@@ -1,6 +1,6 @@
 /* HAL-05: account-scoped drafts and explicit user records, never device measurements. */
 (() => {
-  window.createHaloFeeling = function ({state,screen,esc,go,write,checkSaved,track}) {
+  window.createHaloFeeling = function ({state,screen,esc,go,write,records,checkSaved,track}) {
     const words=['平静','疲惫','紧张','低落','有力量'];
     const clone=x=>JSON.parse(JSON.stringify(x));
     const account=()=>String(state.authPhone||'');
@@ -8,8 +8,6 @@
     const entry=()=>root()?.accounts?.[account()];
     const allowed=()=>state.signedIn&&state.authVerified&&state.accountDeletionStatus!=='submitted';
     const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
-    const own=r=>r&&(!r.ownerAccount&&!r.accountRef?root()?.ownerAccount===account():(r.ownerAccount||r.accountRef)===account());
-    const records=()=>state.haloFeelingRecords.filter(own);
     const newDraft=()=>({feeling:'',note:'',draftId:crypto.randomUUID(),savedId:'',returnRoute:'HAL-01'});
     const date=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'原记录未保存时间';
     let mounted=false,commerceBaseline=null,draft=null,dirty=false,message='',failed=false,entryFrom='';
@@ -30,7 +28,7 @@
     }
     function feedback(text,error=false){message=text;failed=error;const node=screen.querySelector('.hf-feedback');if(node){node.textContent=text;node.setAttribute('role',error?'alert':'status');node.dataset.error=String(error);}}
     function safe(show=true){if(state.current!=='HAL-05'||!mounted)return false;const error=checkSaved()||(commerce()!==commerceBaseline?'其他页面的记录已更新。请刷新后继续，最新记录会保留。':'');if(error&&show)feedback(error,true);return !error;}
-    function commit(changes){if(!safe())return false;if(!write(changes)){feedback('这次没有保存成功，内容仍在这里。请重试，暂时不要刷新或关闭页面。',true);return false;}return true;}
+    function commit(changes,shared){if(!safe())return false;if(!write(changes,shared)){feedback('这次没有保存成功，内容仍在这里。请重试，暂时不要刷新或关闭页面。',true);return false;}return true;}
     function withDraft(next){const r=clone(root());r.accounts[account()]=clone(next);return r;}
     function saveDraft(){if(!draft||!dirty)return true;if(!commit({haloFeelingEditor:withDraft(draft)}))return false;dirty=false;return true;}
     function valid(){return words.includes(draft?.feeling)||Boolean(String(draft?.note||'').trim());}
@@ -46,7 +44,7 @@
       return `<svg class="hf-weather hf-weather-${index}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">${weather[index]}</svg>`;
     }
     function history(){const list=records().slice().reverse();return `<details class="hf-history"><summary>已保存记录 <span>${list.length}　›</span></summary>${list.length?list.map(r=>`<article class="hf-record"><div><span>用户记录</span><time>${esc(date(r.occurredAt))}</time></div><p>${esc(r.text||r.label||'原记录没有正文')}</p><button type="button" data-action="feeling:use:${esc(encodeURIComponent(r.id))}">和 Halo 聊这条 <span aria-hidden="true">↗</span></button></article>`).join(''):'<p class="hf-empty">还没有保存的感受。想记的时候，再写下来。</p>'}</details>`;}
-    function page(){return `<section class="hf-page"><header class="hf-header"><button type="button" data-action="feeling:back" aria-label="返回上一页">‹</button><h1>记录此刻感受</h1><span>用户记录</span></header><div class="hf-scroll"><p class="hf-intro">此刻，你感觉怎么样？</p><p class="hf-instruction">选一个词，或直接写下来。</p><div class="hf-options" role="group" aria-label="选择一个感受，可不选">${words.map((w,i)=>`<button type="button" aria-pressed="${draft.feeling===w}" data-action="feeling:choose:${w}">${icon(i)}<span>${w}</span></button>`).join('')}</div><label class="hf-label" for="halo-feeling-note">想记下什么？<span>选填</span></label><textarea id="halo-feeling-note" rows="4" placeholder="比如：忙了一天，想安静一会儿。">${esc(draft.note)}</textarea><p class="hf-save-note">这是你的感受，不是戒指测量结果。</p><p class="hf-feedback" role="${failed?'alert':'status'}" data-error="${failed}">${esc(message)}</p>${draft.savedId?`<section class="hf-saved"><span aria-hidden="true">✓</span><div><strong>感受已保存</strong><p>随时可以在下方回看。</p></div><button type="button" data-action="feeling:use:${esc(encodeURIComponent(draft.savedId))}">和 Halo 聊聊</button></section>`:''}${history()}</div><footer class="hf-actions"><p class="hf-action-hint">${valid()?'带入对话后，由你决定是否发送消息。':'选一个感受或写点内容，就可以保存。'}</p><button type="button" class="primary" data-action="feeling:save-chat"${valid()?'':' disabled'}>保存并和 Halo 聊聊</button><button type="button" class="hf-save-only" data-action="feeling:save-only"${valid()?'':' disabled'}>仅保存记录</button></footer></section>`;}
+    function page(){return `<section class="hf-page"><header class="hf-header"><button type="button" data-action="feeling:back" aria-label="返回上一页">‹</button><h1>记录此刻感受</h1><span>用户记录</span></header><div class="hf-scroll"><p class="hf-intro">此刻，你感觉怎么样？</p><p class="hf-instruction">选一个词，或直接写下来。</p><div class="hf-options" role="group" aria-label="选择一个感受，可不选">${words.map((w,i)=>`<button type="button" aria-pressed="${draft.feeling===w}" data-action="feeling:choose:${w}">${icon(i)}<span>${w}</span></button>`).join('')}</div><label class="hf-label" for="halo-feeling-note">想记下什么？<span>选填</span></label><textarea id="halo-feeling-note" rows="4" maxlength="500" placeholder="比如：忙了一天，想安静一会儿。">${esc(draft.note)}</textarea><p class="hf-save-note">和今日共用感受记录，不改变测量结果。</p><p class="hf-feedback" role="${failed?'alert':'status'}" data-error="${failed}">${esc(message)}</p>${draft.savedId&&records().some(r=>r.id===draft.savedId)?`<section class="hf-saved"><span aria-hidden="true">✓</span><div><strong>感受已保存</strong><p>随时可以在下方回看。</p></div><button type="button" data-action="feeling:use:${esc(encodeURIComponent(draft.savedId))}">和 Halo 聊聊</button></section>`:''}${history()}</div><footer class="hf-actions"><p class="hf-action-hint">${valid()?'带入对话后，由你决定是否发送消息。':'选一个感受或写点内容，就可以保存。'}</p><button type="button" class="primary" data-action="feeling:save-chat"${valid()?'':' disabled'}>保存并和 Halo 聊聊</button><button type="button" class="hf-save-only" data-action="feeling:save-only"${valid()?'':' disabled'}>仅保存记录</button></footer></section>`;}
     function redraw(){const open=screen.querySelector('.hf-history')?.open,top=screen.querySelector('.hf-scroll')?.scrollTop||0;screen.innerHTML=page();const history=screen.querySelector('.hf-history');if(history)history.open=!!open;screen.querySelector('.hf-scroll').scrollTop=top;}
     function update(){if(!draft.savedId)screen.querySelector('.hf-saved')?.remove();screen.querySelectorAll('.hf-options button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.action===`feeling:choose:${draft.feeling}`)));screen.querySelectorAll('.hf-actions button').forEach(b=>b.disabled=!valid());const hint=screen.querySelector('.hf-action-hint');if(hint)hint.textContent=valid()?'带入对话后，由你决定是否发送消息。':'选一个感受或写点内容，就可以保存。';}
     function input(value){if(!safe())return;draft.note=value;draft.savedId='';dirty=true;update();if(saveDraft())feedback('草稿已保留，尚未加入记录。');}
@@ -62,8 +60,9 @@
       const id=`feeling-${draft.draftId}`,text=[draft.feeling,draft.note.trim()].filter(Boolean).join(' · ');
       const existing=records().find(r=>r.id===id),record=existing||{id,label:draft.feeling,note:draft.note.trim(),text,occurredAt:new Date().toISOString(),source:'user-record',ownerAccount:account()};
       const next={...newDraft(),returnRoute:draft.returnRoute,savedId:id};
-      const changes={haloFeelingRecords:existing?state.haloFeelingRecords:[...state.haloFeelingRecords,record],haloFeelingEditor:withDraft(next),haloFeelingNote:'',haloFeeling:'',...(chat?sourceChanges(record):{})};
-      if(!commit(changes))return;
+      const changes={haloFeelingEditor:withDraft(next),haloFeelingNote:'',haloFeeling:'',...(chat?sourceChanges(record):{})};
+      const shared=existing?undefined:[...state.subjectiveRecords,{id,source:'user-record',label:draft.feeling||'感受',labels:draft.feeling?[draft.feeling]:[],original:record.note,occurredAt:record.occurredAt,enteredVia:'HAL-05',ownerAccount:account()}];
+      if(!commit(changes,shared))return;
       draft=next;dirty=false;feedback(chat?'已保存并带入对话，尚未发送消息。':'已保存为用户记录。');
       track('halo_user_record_saved',{source:'user-record',source_page:'HAL-05',record_id:id,with_chat:chat,prototype_only:true});
       if(chat)go('HAL-01');else {redraw();const card=screen.querySelector('.hf-saved');if(card){card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}}

@@ -62,5 +62,5 @@
     root.activeOwner = target;
   }
   window.HaloAccountScope = { select };
-  window.HALO_INSPIRATION_DESCRIPTION = '幸运色、今日数字和穿衣配色，是给日常生活的小灵感。当前使用通用内容，不会根据生日或健康数据生成个性化结果。吉级和配色只是文化表达，不预测结果，也不保证改变心情、合作或收益，无需为此购买新衣服。不用于医疗、投资等重要决定。关闭后只隐藏今日首页的灵感板块，不影响其他功能。';
+  window.HALO_INSPIRATION_DESCRIPTION = '幸运色和数字只是生活里的小趣味。穿搭和小事是通用建议，不读取生日和健康记录，也不影响身体天气或评分。你可以在 Halo 设置里关闭今日灵感。';
 })();

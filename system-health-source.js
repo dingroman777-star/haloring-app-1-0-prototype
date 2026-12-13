@@ -99,6 +99,30 @@
       return `<article class="sh-record"><h3>${esc(title)}</h3><p class="sh-record-value">${esc(value)}</p><p class="sh-record-meta">${esc(sourceName(record.provider))} · ${esc(beijingTime(record.windowEnd).slice(5, 10))}</p></article>`;
     }
 
+    // Only read the current account's already-shared samples. This never requests access.
+    function todayReadings() {
+      if (!allowed() || state.healthDeletionStatus !== "ready" || state.accountDeletionStatus !== "ready") return [];
+      syncOwner();
+      const value = account(), today = dateKey();
+      if (!value.enabled || !value.promptedAt || value.provider !== platform || value.request?.outcome === "revoked") return [];
+      const latest = new Map();
+      for (const row of value.records) {
+        if (row.provider !== platform || !value.requested.includes(row.type) || !value.mockReadChoices.includes(row.type)) continue;
+        if (beijingTime(row.windowEnd).slice(0, 10) !== today || row.unit !== TYPES[row.type].unit) continue;
+        const previous = latest.get(row.type);
+        if (!previous || Date.parse(row.windowEnd) > Date.parse(previous.windowEnd)) latest.set(row.type, row);
+      }
+      return ["sleep", "steps", "heart"].filter(type => latest.has(type)).map(type => {
+        const row = latest.get(type), duration = type === "sleep";
+        return {
+          key: type === "steps" ? "activity" : type, title: TYPES[type].label,
+          value: duration ? `${Math.floor(row.value / 60)}小时${row.value % 60}分` : row.value.toLocaleString("zh-CN"),
+          unit: duration ? "" : row.unit,
+          detail: `${sourceName(platform)} · ${beijingTime(row.windowEnd).slice(11, 16)}`
+        };
+      });
+    }
+
     function overview() {
       const value = account(), pending = isPending(value), currentProvider = value.provider === platform;
       const configured = currentProvider && Boolean(value.promptedAt), supported = validProvider(platform);
@@ -311,6 +335,6 @@
       return true;
     }
 
-    return { card, handle, prepare, reviewControls, close };
+    return { card, handle, prepare, reviewControls, close, todayReadings };
   };
 })();

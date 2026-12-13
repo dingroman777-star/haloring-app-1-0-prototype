@@ -7,7 +7,7 @@
     const find = id => state.conversations.find(c => c.id === id && c.status !== "deleted");
     const clock = value => Number.isFinite(Date.parse(value)) ? Date.parse(value) : 0;
     const title = c => String(c.title || "未命名对话");
-    const preview = c => c.draft?.trim() ? `草稿：${c.draft.trim()}` : String(c.messages?.at(-1)?.text || "还没有发送消息");
+    const preview = c => c.summary ? `摘要：${c.summary}` : c.draft?.trim() ? `草稿：${c.draft.trim()}` : String(c.messages?.at(-1)?.text || "还没有发送消息");
     function date(value) {
       if (!clock(value)) return "日期未记录";
       const d = new Date(value), now = new Date();
@@ -42,17 +42,17 @@
     function results() {
       const all = state.conversations.filter(c => c.status !== "deleted");
       const needle = query.trim().toLocaleLowerCase();
-      const matched = all.filter(c => (filter === "all" || (filter === "draft" ? c.status === "draft" || Boolean(c.draft?.trim()) : c.status === filter)) && (!needle || [c.title, c.draft, ...(c.messages || []).map(m => m.text)].join(" ").toLocaleLowerCase().includes(needle))).sort((a,b) => clock(b.updatedAt) - clock(a.updatedAt));
+      const matched = all.filter(c => (filter === "all" || (filter === "draft" ? c.status === "draft" || Boolean(c.draft?.trim()) : c.status === filter)) && (!needle || [c.title, c.summary, c.draft, ...(c.messages || []).map(m => m.text)].join(" ").toLocaleLowerCase().includes(needle))).sort((a,b) => clock(b.updatedAt) - clock(a.updatedAt));
       if (!matched.length) {
-        const heading = needle ? "没有找到相关对话" : filter === "draft" ? "没有未发送的草稿" : filter === "archived" ? "还没有归档的对话" : "从第一句开始";
-        const description = needle ? "换个关键词，或清除搜索再看看。" : filter === "draft" ? "在对话里输入但还没发送的内容，会保留在这里。" : filter === "archived" ? "归档后仍可查看，也能随时继续。" : "和 Halo 聊过的内容，会保存在这里。";
+        const heading = needle ? "没有找到相关对话" : filter === "draft" ? "没有未发送的草稿" : filter === "archived" ? "还没有归档的对话" : filter === "active" ? "没有进行中的对话" : "从第一句开始";
+        const description = needle ? "换个关键词，或清除搜索再看看。" : filter === "draft" ? "在对话里输入但还没发送的内容，会保留在这里。" : filter === "archived" ? "归档后仍可查看，也能随时继续。" : filter === "active" ? "可以在全部对话里找找之前的记录。" : "和 Halo 聊过的内容，会保存在这里。";
         return `<section class="hh-empty"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 9h28a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5H23l-12 7v-7h-1a5 5 0 0 1-5-5V14a5 5 0 0 1 5-5Z"/><path d="M15 20h18M15 27h11"/></svg><h2>${heading}</h2><p>${description}</p><button type="button" class="primary" data-action="${needle ? "history:clear" : filter !== "all" ? "history:filter:all" : "history:new"}">${needle ? "清除搜索" : filter !== "all" ? "查看全部对话" : "开始新对话"}</button></section>`;
       }
       return `<p class="hh-count" role="status">${needle ? `找到 ${matched.length} 段对话` : `${matched.length} 段对话`}</p><ul class="hh-list">${matched.map(c => `<li><button type="button" class="hh-open" data-action="history:open:${esc(encoded(c.id))}" aria-label="打开对话：${esc(title(c))}"><span class="hh-row-meta"><time ${clock(c.updatedAt) ? `datetime="${esc(c.updatedAt)}"` : ""}>${esc(date(c.updatedAt))}</time><span class="hh-state ${c.status === "draft" ? "is-draft" : ""}">${c.id === state.activeConversationId ? "当前 · " : ""}${labels[c.status] || "已保存"}</span></span><strong>${esc(title(c))}</strong><span class="hh-preview">${esc(preview(c))}</span></button><button type="button" class="hh-more" data-action="history:menu:${esc(encoded(c.id))}" aria-label="管理对话：${esc(title(c))}"><span aria-hidden="true">•••</span></button></li>`).join("")}</ul>`;
     }
     function page() {
       query = String(state.conversationQuery || "");
-      return `<section class="hh-page"><header class="hh-header"><button type="button" data-action="history:back" aria-label="返回 Halo">‹</button><h1>历史对话</h1><button type="button" class="hh-new" data-action="history:new">新对话</button></header><div class="hh-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><label class="hh-sr" for="conversation-search">搜索对话标题和内容</label><input id="conversation-search" type="search" placeholder="搜索对话标题和内容" autocomplete="off" value="${esc(query)}"><button type="button" data-action="history:clear" aria-label="清除搜索" ${query ? "" : "hidden"}>×</button></div><nav class="hh-filters" aria-label="对话筛选">${[["all","全部"],["draft","草稿"],["archived","已归档"]].map(([id,label])=>`<button type="button" aria-pressed="${filter === id}" data-action="history:filter:${id}">${label}</button>`).join("")}</nav><p class="hh-feedback" role="status"></p><div class="hh-results">${results()}</div></section>`;
+      return `<section class="hh-page"><header class="hh-header"><button type="button" data-action="history:back" aria-label="返回 Halo">‹</button><h1>历史对话</h1><button type="button" class="hh-new" data-action="history:new">新对话</button></header><div class="hh-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><label class="hh-sr" for="conversation-search">搜索对话标题和内容</label><input id="conversation-search" type="search" placeholder="搜索对话标题和内容" autocomplete="off" value="${esc(query)}"><button type="button" data-action="history:clear" aria-label="清除搜索" ${query ? "" : "hidden"}>×</button></div><nav class="hh-filters" aria-label="对话筛选">${[["all","全部"],["active","可继续"],["draft","草稿"],["archived","已归档"]].map(([id,label])=>`<button type="button" aria-pressed="${filter === id}" data-action="history:filter:${id}">${label}</button>`).join("")}</nav><p class="hh-feedback" role="status"></p><div class="hh-results">${results()}</div></section>`;
     }
     function refreshList(message = "") {
       const node = screen.querySelector(".hh-results");
@@ -123,7 +123,7 @@
       const [,type,...parts]=action.split(":");let id;try{id=decodeURIComponent(parts.join(":"));}catch{return true;}
       if(type==="back")go("HAL-01");
       if(type==="clear") {const input=screen.querySelector("#conversation-search");if(input){input.value="";search("");input.focus();}}
-      if(type==="filter" && ["all","draft","archived"].includes(id)) {filter=id;refreshList();}
+      if(type==="filter" && ["all","active","draft","archived"].includes(id)) {filter=id;refreshList();}
       if(type==="open")open(id);
       if(type==="menu")menu(id);
       if(type==="pause" && find(id)?.status==="active")updateStatus(id,"paused");

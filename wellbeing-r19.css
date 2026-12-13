@@ -1,0 +1,57 @@
+/* Keep numerical readings visually distinct from user-authored notes. */
+#screen:is([data-page^="TOD-"],[data-page^="HLT-"],[data-page^="HAL-"],[data-page^="RHY-"]) {
+  --well-ink:#1c3440; --well-accent:#245c5c; --well-light:#e6efec; --well-rule:#dce7e3;
+}
+#screen[data-page^="RHY-"] { --well-accent:#7a4d55; --well-light:#f6eaea; --well-rule:#ecdedc; }
+#screen[data-page^="HAL-"] { --well-accent:#31565e; --well-light:#e5eef1; --well-rule:#d7e3e6; }
+#screen .well-jump {display:flex;align-items:stretch;gap:4px;min-width:0;margin:9px 0 15px;
+  padding:3px;background:var(--well-light);border-radius:13px;}
+#screen .well-link {font:inherit;font-weight:600;font-size:13px;line-height:1.45;min-height:44px;
+  border:0;background:transparent;color:var(--well-accent);padding:7px 11px;text-align:center;cursor:pointer;min-width:0;}
+#screen .well-link:not(.well-jump > *) {width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  border-top:1px solid var(--well-rule);margin-top:7px;text-align:left;}
+#screen .well-link:not(.well-jump > *)::after {content:"›";font-size:20px;line-height:1;}
+#screen .well-jump .well-link{flex:1 1 auto;padding:5px;border-radius:10px;min-height:40px;}
+#screen .well-jump .well-link:is(:active,:focus-visible,[aria-pressed="true"]) {background:#fff;color:var(--well-ink);box-shadow:0 1px 3px #1c34401c;}
+#screen .well-jump .well-link:focus-visible,#screen button.well-link:focus-visible{outline:2px solid var(--well-accent);outline-offset:-1px;}
+#screen .well-note {font-size:13px;line-height:1.6;color:var(--well-accent);margin:10px 0 14px;text-wrap:pretty;}
+#screen .well-picked {margin:8px 0 12px;padding:9px 12px;border-left:3px solid var(--well-accent);background:var(--well-light);border-radius:0 8px 8px 0;font-size:13px;}
+#screen .well-folded[hidden],#screen .hm-group[hidden],#screen .ns-toggle[hidden],#screen .well-picked[hidden] {display:none!important;}
+#screen .well-link.well-fold {color:#864339;margin-top:24px;border-top:1px solid #e8dadd;}
+#screen .well-link.well-fold::after {content:"＋";font-size:16px;}
+#screen .well-link.well-fold[aria-expanded="true"]::after {content:"−";}
+#screen .well-link.well-today {justify-content:center;margin:1px 0 8px;padding:4px;font-size:13px;border-top:0;}
+#screen .well-link.well-today::after {content:none;}
+#screen .well-unavailable {padding:42px 8px 12px;}
+#screen .well-unavailable h2 {font-size:22px;color:var(--well-ink);margin:0 0 12px;line-height:1.5;}
+#screen .well-unavailable .well-link {margin-top:22px;padding-inline:0;}
+#screen .well-measure {padding:17px 13px;background:var(--well-light);border-radius:16px;border:0;}
+#screen .well-measure .measure-option-action {min-height:44px;padding-inline:12px;border-radius:12px;font-weight:600;background:var(--well-accent);color:white;}
+#screen .well-other {margin-top:20px;}
+#screen .well-other .measure-option {background:transparent;}
+#screen .hrv-history-page .hrv-readout {padding:19px 20px;background:#e9f2f1;color:var(--well-ink);border:0;}
+#screen .hrv-history-page .hrv-history-row[aria-current=date] {background:var(--well-light);color:var(--well-ink);}
+#screen .hrv-history-page .hrv-history-row {min-height:49px;}
+#screen .energy-hrv .well-link {padding-inline:0;}
+#screen .rh-calendar-legend {flex-wrap:wrap;}
+#screen .rh-home-selected .well-link,#screen .rh-halo-record .well-link,#screen .rh-halo-empty .well-link {padding-inline:0;}
+#screen .rh-setup-choices + .well-note {padding:0 4px;}
+#screen .rh-setup-choices + .well-note button {padding-inline:0;}
+#screen .hh-filters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:var(--well-light);border-radius:13px;padding:3px;}
+#screen .hh-filters button {padding:5px 0;min-width:0;min-height:40px;border-radius:10px;font-size:13px;}
+#screen .hh-filters button[aria-pressed=true] {background:#fff;color:var(--well-ink);font-weight:650;box-shadow:0 1px 3px #1c34401c;}
+#screen .hh-open:has(.hh-state.is-draft) {border-left:3px solid var(--well-accent);}
+#screen .hp-options .ns-toggle:first-child {background:var(--well-light);border-radius:12px;padding:12px;}
+#screen .hf-actions .primary {background:var(--well-ink);color:white;}
+#screen .hf-actions .primary:disabled {opacity:.48;}
+#screen .hj-task {border:1px solid var(--well-rule);background:var(--well-light);padding:17px;border-radius:16px;margin:15px 0;}
+#screen .hs-shortcuts + .well-jump {margin-top:12px;}
+#screen .hp-source + .well-jump button {font-size:13px;}
+#screen .ins-talk + .ins-pause {margin-top:15px;}
+#screen .health-overview-section,#screen .bw-evidence,#screen .bw-trend,#screen .sleep-stage-panel,#screen .heart-journal {scroll-margin-top:12px;}
+@media(max-width:355px) {
+  #screen .well-jump {gap:2px;}
+  #screen .well-jump .well-link {font-size:12px;padding:3px;}
+  #screen .well-measure {padding:12px 8px;}
+  #screen .hh-filters button {font-size:12px;}
+}

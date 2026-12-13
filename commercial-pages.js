@@ -34,7 +34,7 @@
     page("PTS-03", "Halo Points 兑换", "/me/points/redeem", "PTS-01", "浏览可兑换内容、服务与权益", "会员与积分"),
     page("PTS-04", "兑换确认与结果", "/me/points/redeem/:id", "PTS-03", "确认所需积分、交付方式与兑换结果", "会员与积分"),
     page("REF-01", "会员推荐", "/me/referral", "MEM-01 / MY-01", "分享推荐入口并查看进行中的推荐", "会员与积分"),
-    page("SEL-01", "Halo Select", "/me/select", "MY-01", "从 AI 穿戴、选购帮助与日常精选进入商品和购物服务", "Halo Select"),
+    page("SEL-01", "甄选", "/me/select", "甄选 Tab / MY-01", "搜索商品，查看 Halo Ring、四项日常精选、选购帮助和购物服务", "Halo Select"),
     page("SEL-02", "系列与搜索", "/me/select/list", "SEL-01", "搜索、筛选与浏览可见商品", "Halo Select"),
     page("SEL-03", "商品详情", "/me/select/products/:id", "SEL-01 / SEL-02", "查看商品、规格、履约与售后", "Halo Select"),
     page("SEL-04", "购物车", "/me/select/cart", "SEL-03", "调整数量并进入结算", "Halo Select"),
@@ -290,7 +290,7 @@
   const MEMBER_COUPON = Object.freeze({ id: "member", title: "会员活动券", amountCents: 2000, thresholdCents: 30000, expiresAt: "2026-10-01T00:00:00+08:00" });
   const PRODUCTS = Object.freeze({
     mask: { id: "mask", title: "夜间舒缓眼罩", specification: "柔雾灰 · 标准款", price: 399, visual: "textile" },
-    ring: { id: "ring", title: "HALORING 智能戒指", specification: "标准款 · 预售", price: 2999, visual: "ring" },
+    ring: { id: "ring", title: "HALORING 智能戒指", specification: "标准款 · 预售", price: 2990, visual: "ring" },
     aroma: { id: "aroma", title: "空间舒缓香气", specification: "标准装", price: 369, visual: "scent", displayOnly: true },
     nutrition: { id: "nutrition", title: "CHRONO KEY 女性益生菌", specification: "规格待公布", price: 0, visual: "nutrition", displayOnly: true },
     skin: { id: "skin", title: "夜间身体护理", specification: "规格待公布", price: 0, visual: "skin", displayOnly: true }
@@ -298,8 +298,8 @@
   const SELECT_CATEGORIES = [["all", "全部"], ["wearable", "AI 穿戴"], ["sleep", "睡眠"], ["nutrition", "营养"], ["skin", "肌肤"], ["scent", "嗅觉"]];
   // Size range / colour names: hardware/ring-v1.0/README.md, 2026-09-07.
   // Swatches, stock, price and full-payment checkout are review fixtures, not launch approval.
-  const RING_COLORS = [["white", "瓷白", "#eeece6"], ["sage", "鼠尾草灰绿", "#9baba0"], ["pink", "柔和陶瓷粉", "#e4bfc1"], ["forest", "深墨绿", "#30473d"]];
-  const RING_SIZES = ["6", "7", "8", "9", "10", "11"];
+  const RING_COLORS = [["white", "瓷白", "#eeece6"], ["gold", "K金色", "#d4b47e"], ["silver", "银色", "#bfc3c6"], ["rose", "深玫瑰金", "#9e7567"]];
+  const RING_SIZES = ["4", "5", "6", "7", "8", "9", "10"];
   const PRODUCT_SKUS = Object.freeze(Object.fromEntries([
     ["mask-grey-standard", { id: "mask-grey-standard", productId: "mask", specification: "柔雾灰 · 标准款", stock: 10 }],
     ...RING_COLORS.flatMap(([color, label]) => RING_SIZES.map(size => {
@@ -318,7 +318,7 @@
   const TASKS = Object.freeze({
     "wear-12h": { title: "有效佩戴 12 小时", period: "today", growth: 8, points: 20, progress: "等待本期记录", route: "DEV-10" },
     "night-repair": { title: "完成一次 AI 睡前修复", period: "today", growth: 4, points: 10, progress: "尚未完成", route: "NIG-01" },
-    "weekly-feedback": { title: "查看周报告并反馈", period: "week", growth: 15, points: 50, progress: "等待本期记录", route: "HELP-03" },
+    "weekly-feedback": { title: "查看周报告并反馈", period: "week", growth: 15, points: 50, progress: "等待本期记录", route: "TOD-09" },
     "wear-5days": { title: "完成 5 个有效佩戴日", period: "week", growth: 15, points: 50, progress: "等待本期记录", route: "DEV-10" },
     "monthly-review": { title: "完成月度状态回顾", period: "month", growth: 30, points: 100, progress: "等待完成月度回顾", route: "TOD-09" },
     cocreation: { title: "参与正式访谈、产品测试或共创", period: "month", growth: 0, points: 0, progress: "尚无已确认邀约", route: "HELP-03" }
@@ -632,7 +632,8 @@
       const expiry = item.expires_at || item.expiresAt;
       return !expiry || Number.isFinite(Date.parse(expiry)) && Date.parse(expiry) > Date.now();
     };
-    const voucher = voucherId ? state.vouchers.find(item => item.id === voucherId) : state.vouchers.find(item => item.status === "available" && inDate(item));
+    const voucher = state.vouchers.find(item => item.itemId === "studio-public-session-pass" && commercialStore.owns(item)
+      && (voucherId ? item.id === voucherId : item.status === "available" && inDate(item)));
     if (!voucher || !commercialStore.owns(voucher)) return null;
     const ownUse = Boolean(bookingId && voucher.status === "used" && voucher.bookingId === bookingId && voucher.eventId === eventId);
     return { ...voucher, eligible: ["yoga-evening", "breath-night"].includes(eventId) && (ownUse || voucher.status === "available" && inDate(voucher)) };
@@ -863,7 +864,7 @@
     const couponCents = state.couponSelected ? checkoutCoupon().discountCents : 0;
     const reserved = state.redemptionStatus === "processing" ? selectedRedemption().cost : 0;
     // 1 whole Point equals 1 fen. No invented 3,000-Point or whole-yuan minimum.
-    const maxPointsCount = Math.max(0, Math.min(Math.floor(availablePoints()) - reserved, Math.floor(subtotalCents * 30 / 100), subtotalCents - couponCents));
+    const maxPointsCount = Math.max(0, Math.min(Math.floor(availablePoints()) - reserved, Math.floor((subtotalCents - couponCents) * 30 / 100)));
     const pointsCount = state.pointsUsed ? maxPointsCount : 0;
     const shipping = deliveryReady() ? state.checkoutDelivery.feeCents / 100 : null;
     return { subtotal: subtotalCents / 100, coupon: couponCents / 100, points: pointsCount / 100, pointsCount, maxPointsCount, shipping, payable: shipping === null ? null : (subtotalCents - couponCents - pointsCount + state.checkoutDelivery.feeCents) / 100 };
@@ -1170,14 +1171,34 @@
   function selectHome() {
     const layout = state.selectHomeScene === "layout";
     const quantity = Math.max(0, Number(state.cartCount) || 0);
-    return `<div class="select-home">
-      <header class="select-home-header"><button class="select-home-back" data-action="previous" aria-label="返回">${selectIcon("back")}</button><h1>Halo Select</h1><div class="select-home-tools"><button data-action="go:SEL-04" aria-label="购物车${quantity ? `，${quantity} 件商品` : "，空"}"><span>${selectIcon("bag")}${quantity ? `<b class="select-cart-count">${quantity > 99 ? "99+" : quantity}</b>` : ""}</span><small>购物车</small></button><button data-action="go:SEL-10" aria-label="我的订单">${selectIcon("receipt")}<small>订单</small></button></div></header>
-      ${layout ? `<button class="select-home-search" data-action="commercial:home-search" aria-label="搜索商品或系列">${selectIcon("search")}<span>搜索商品或系列</span></button>` : ""}
-      <div class="select-home-content">
-        ${layout ? `<section class="select-home-wear"><h2>AI 穿戴</h2><button class="select-home-product" data-action="commercial:product-open:ring" aria-label="了解 Halo Ring 产品"><img src="assets/select-ring-hero-v1.png" alt="瓷白 Halo Ring，内侧传感器与 HALO 标识" width="1484" height="1060"><span class="select-home-product-copy"><strong>Halo Ring</strong><span>认识日常睡眠与身体状态</span><span class="select-home-product-link">了解产品 ${selectIcon("next")}</span></span></button></section>` : `<section class="select-home-empty"><img src="assets/HALORING_super_symbol_copper.png" alt="" width="44" height="52"><h2>新品准备中</h2><p>上架后，你可以在这里查看商品。</p></section>`}
-        <button class="select-home-help" data-action="commercial:select-help"><img src="assets/HALORING_super_symbol_copper.png" alt="" width="28" height="34"><span>选购有疑问，问 Halo</span>${selectIcon("next")}</button>
-        ${layout ? `<section class="select-home-series"><div class="select-home-section-heading"><h2>日常精选</h2><button data-action="commercial:home-all">查看全部 ${selectIcon("next")}</button></div><div class="select-home-series-grid">${[["sleep", "睡眠", "睡前慢下来"], ["nutrition", "营养", "照顾日常"], ["skin", "肌肤", "日常护理"], ["scent", "嗅觉", "喜欢的气味"]].map(([key, label, copy]) => `<button data-action="commercial:category:${key}" aria-label="查看${label}系列">${selectIcon(key)}<span><strong>${label}</strong><small>${copy}</small></span></button>`).join("")}</div></section>` : ""}
-        <section class="select-home-services"><h2>购物服务</h2><button data-action="commercial:select-delivery">${selectIcon("truck")}<span>配送与售后</span>${selectIcon("next")}</button><button data-action="go:HELP-03">${selectIcon("support")}<span>联系客服</span>${selectIcon("next")}</button></section>
+    const source = history.state?.trail?.at(-2);
+    const showBack = source && !["TOD-01", "NIG-00", "HAL-01", "MY-01"].includes(source) && !/^(SEL|SYS|ONB|AUTH|LEGAL|PERM)-/.test(source);
+    const series = [["sleep", "睡眠"], ["nutrition", "营养"], ["skin", "肌肤"], ["scent", "嗅觉"]];
+    return `<div class="select-home sel18">
+      <header class="sel18-head">
+        ${showBack ? `<button class="sel18-back" data-action="previous" aria-label="返回">${selectIcon("back")}</button>` : ""}
+        <h1>甄选</h1>
+        <button data-action="go:SEL-04" aria-label="购物车${quantity ? `，${quantity} 件商品` : "，空"}"><span>${selectIcon("bag")}${quantity ? `<b class="select-cart-count">${quantity > 99 ? "99+" : quantity}</b>` : ""}</span>购物车</button>
+        <button data-action="go:SEL-10" aria-label="我的订单">${selectIcon("receipt")}订单</button>
+      </header>
+      ${layout ? `<button class="sel18-search" data-action="commercial:home-search" aria-label="搜索商品或系列">${selectIcon("search")}搜索商品或系列</button>
+        <button class="sel18-feature" data-action="commercial:product-open:ring" aria-label="了解 Halo Ring 产品">
+          <img src="assets/select-ring-hero-v1.png" alt="瓷白 Halo Ring" width="1484" height="1060">
+          <span><strong>Halo Ring</strong><span>从每晚的睡眠记录<br>了解身体的日常变化</span><b>了解产品 ${selectIcon("next")}</b></span>
+        </button>` : `<section class="select-home-empty"><img src="assets/HALORING_super_symbol_copper.png" alt="" width="44" height="52"><h2>新品准备中</h2><p>上架后，你可以在这里查看商品。</p></section>`}
+      <div class="sel18-shelf">
+        ${layout ? `<section aria-labelledby="sel18-series">
+          <div class="sel18-heading"><h2 id="sel18-series">日常精选</h2><button data-action="commercial:home-all">查看全部 ${selectIcon("next")}</button></div>
+          <div class="sel18-series">${series.map(([key, label]) => `<button data-action="commercial:category:${key}" aria-label="查看${label}系列"><span>${selectIcon(key)}</span>${label}</button>`).join("")}</div>
+        </section>` : ""}
+        <button class="sel18-help" data-action="commercial:select-help">
+          ${layout ? `<img src="assets/select-ring-wearing-v1.png" alt="" width="1448" height="1086">` : ""}
+          <span><strong>选购有疑问，问 Halo ${selectIcon("next")}</strong>尺码怎么选？售后找谁？</span>
+        </button>
+        <section class="sel18-service"><h2>购物服务</h2>
+          <button data-action="commercial:select-delivery">${selectIcon("truck")}配送与售后${selectIcon("next")}</button>
+          <button data-action="go:HELP-03">${selectIcon("support")}联系客服${selectIcon("next")}</button>
+        </section>
       </div>
     </div>`;
   }
@@ -1286,7 +1307,7 @@
         <div class="select-detail-sections">
           ${displayOnly ? "" : `<button type="button" class="select-detail-selection" data-action="commercial:sku-open"><span>${e(selected)}</span>${selectIcon("next")}</button>`}
           ${ring ? window.HALO_SELECT_GALLERY.details() : detailDisclosure("产品与材质", `<p>${e(product.specification)}</p><p>完整材质与使用说明将在开售时公布。</p>`)}
-          ${ring ? detailDisclosure("尺码与手机适配", "<p>可选 6–11 号。各尺码对应的内径正在补充，请勿直接套用其他品牌的尺码。</p><p>需配合 Halo App 使用，支持的手机型号和最低系统版本将在开售时公布。</p><button class=\"select-detail-text-button\" data-action=\"commercial:detail-support\">请客服帮我确认</button>") : ""}
+          ${ring ? detailDisclosure("尺码与手机适配", "<p>可选 4–10 号。各尺码对应的内径正在补充，请勿直接套用其他品牌的尺码。</p><p>需配合 Halo App 使用，支持的手机型号和最低系统版本将在开售时公布。</p><button class=\"select-detail-text-button\" data-action=\"commercial:detail-support\">请客服帮我确认</button>") : ""}
           ${detailDisclosure("配送与售后", `${!displayOnly ? `<dl><div><dt>商品总价</dt><dd>¥${product.price.toLocaleString()}</dd></div><div><dt>支付方式</dt><dd>全款支付</dd></div></dl>` : ""}<p>发货时间与退换条件，以开售时公布为准。购买、配送或退换遇到问题，都可以联系 Halo 客服。</p><button class="select-detail-text-button" data-action="commercial:detail-support">联系 Halo 客服</button>`)}
           <p class="select-detail-footnote">${displayOnly ? "可以先了解商品，开售后再决定。" : "发货时间与退换条件，以开售时公布为准。"}</p>
         </div>
@@ -1693,6 +1714,7 @@
   }
 
   function reviewControls(item) {
+    if (window.R20?.api.shop && item.id.startsWith("SEL-") && item.id !== "SEL-07") return "";
     if (["CHN-02", "CHN-03", "CHN-04"].includes(item.id)) return "";
     if (item.id === "CHN-22") return `<section class="review-controls"><p>SETTLEMENT REVIEW</p><h3>提现处理回执演示</h3><small>先提交一笔模拟提现。以下仅改变本地示例，不会转账；失败/拒绝只退回一次预占余额。</small>${state.withdrawals?.some(row => row.status === "processing") ? reviewGroup("最早展示的处理中申请", [["演示到账", "commercial:chn-ledger-demo:paid"], ["演示失败退回", "commercial:chn-ledger-demo:failed"], ["演示拒绝退回", "commercial:chn-ledger-demo:rejected"], ["演示处理较久", "commercial:chn-ledger-demo:delayed"]]) : '<small>当前没有处理中申请。</small>'}</section>`;
     if (item.id === "MY-02") return "";
@@ -1711,7 +1733,7 @@
       const controls = identityHasLaterStage() || state.applicationSnapshot ? '<small>已有后续申请或顾问身份，不在此重置。</small>' : !record || record.status !== "failed" ? `${reviewGroup("查看失败分支", [["去核验进度演示", "go:CHN-03"]])}<small>在 CHN-03 选择“未通过”模拟回执并刷新，再进入本页。</small>` : `${reviewGroup("本次失败的原因示例", [["原因未返回", "unknown"], ["信息不匹配", "information-mismatch"], ["需客服协助", "support-required"]].map(([label, value]) => [label, `commercial:identity-failure-reason:${value}`, (record.failureReasonCode || "unknown") === value]))}<small>仅切换当前失败示例的安全原因，不创建请求、不改变核验状态或业务资产。</small>`;
       return `<section class="review-controls"><p>IDENTITY RESULT REVIEW</p><h3>核验结果演示</h3><small>真实实名服务、原因码与客服受理接口未接入。未知原因不猜测；联系客服不会创建复核工单或改为人工复核。</small>${controls}</section>`;
     }
-    if (item.id === "SEL-03") return `<section class="review-controls"><p>SELECT DETAIL REVIEW</p><h3>商品详情审阅</h3><small>四色名称与 6–11 号范围来自 2026-09-07 硬件确认。色块仅示意，照片为瓷白；没有其他颜色的实拍。¥2,999 / ¥399、全款支付和可购数量沿用本地交易演示，不是正式开售或收款口径。正式收款方案、发货日期、退款条款、尺码内径与手机适配须确认后才能上线交易。</small>${reviewGroup("商品状态", [["交易演示", "commercial:catalog:sale", state.catalogMode === "sale"], ["仅展示", "commercial:catalog:display", state.catalogMode === "display"]])}${reviewGroup("已选规格的库存示例", [["可购 5 件", "commercial:sku-stock-review:5"], ["仅 1 件", "commercial:sku-stock-review:1"], ["缺货", "commercial:sku-stock-review:0"]])}<small>先选规格，再切换库存。购物车按商品＋SKU 分行；立即购买使用独立结算草稿。旧购物车保留，未选规格不自动补选。SEL-04 仅修复关联数据，本轮不重新设计其视觉。</small></section>`;
+    if (item.id === "SEL-03") return `<section class="review-controls"><p>SELECT DETAIL REVIEW</p><h3>商品详情审阅</h3><small>首发 4 款、4–10 号。色块仅示意，照片为瓷白；没有其他颜色的实拍。基础戒指 ¥2,990；其他商品价格、全款支付和可购数量为本地交易演示，不是正式开售或收款口径。正式收款方案、发货日期、退款条款、尺码内径与手机适配须确认后才能上线交易。</small>${reviewGroup("商品状态", [["交易演示", "commercial:catalog:sale", state.catalogMode === "sale"], ["仅展示", "commercial:catalog:display", state.catalogMode === "display"]])}${reviewGroup("已选规格的库存示例", [["可购 5 件", "commercial:sku-stock-review:5"], ["仅 1 件", "commercial:sku-stock-review:1"], ["缺货", "commercial:sku-stock-review:0"]])}<small>先选规格，再切换库存。购物车按商品＋SKU 分行；立即购买使用独立结算草稿。旧购物车保留，未选规格不自动补选。</small></section>`;
     if (item.id === "CHN-03") {
       const record = identityRecord();
       const controls = identityHasLaterStage() ? '<small>当前申请已进入后续阶段，不在这里重置身份或申请。</small>' : !record ? reviewGroup("无核验请求", [["创建等待演示", "commercial:identity-review-start"]]) : `${reviewGroup("下次查询的模拟返回", [["仍在核验", "processing"], ["人工复核", "manual-review"], ["已通过", "passed"], ["未通过", "failed"], ["已过期", "expired"], ["网络失败", "network"], ["查询超时", "timeout"]].map(([label, value]) => [label, `commercial:identity-review-reply:${value}`, (state.identityMockReply?.error || state.identityMockReply?.status || record.status) === value]))}<small>选好后点击手机内“刷新进度”。切换只作用于当前核验示例，不改变会员、设备、订单或申请资料。</small>`;
@@ -2581,5 +2603,16 @@ const activationPage = window.HALO_CHANNEL_ACTIVATION.create({ state, persist: p
   // Read-only presentation projection: no amount, commission or formula leaves this accessor.
   const getPartnerOrderRecords = () => state.channelMode === "new" ? [] : state.channelMode === "established" ? CHANNEL_ORDERS.map(({id, title, status}) => ({id, title, progress: status === "客户已激活" ? "设备已激活" : "无需设备激活"})) : null;
 window.HALO_COMMERCIAL_EXTENSION = { extraPages, state, preparePartner, partnerPrerequisites, trainingCourses:()=>COURSES.map(course=>({...course})), getPartnerLedger, academyEntitlement, openAcademyRedemption, getPartnerOrderRecords, render, observePage: observeCommercialPage, handleAction, handleInput, reviewControls, getMemberSnapshot, getDeletionSnapshot, getStudioVoucher, consumeStudioVoucher, restoreStudioVoucher, awardStudioBenefit, getStudioBenefit, postStudioBenefit, completeTask, maybeUpgradeMember, channelJoinNext, identitySupportPanel, channelSupportContext };
+  window.HALO_COMMERCIAL_EXTENSION.adjustReviewPoints = (delta, ref) => {
+    if (!Number.isSafeInteger(delta) || !delta || !ref) return false;
+    commercialStore.sync();
+    const id = "r20:" + ref;
+    if (hasPointsTransaction(id)) return state.pointsTransactions.some(row=>row.id === id && row.amount === delta);
+    const snapshot = structuredClone([state.pointsBalance, state.pendingPointsCorrection, state.pointsTransactions, state.pointsMode]);
+    if (!recordPointsTransaction({id,amount:delta,title:delta>0?"兑换退回":"兑换或抵扣",source:"r20"},false)) return false;
+    if (commercialStore.commit()) return true;
+    [state.pointsBalance,state.pendingPointsCorrection,state.pointsTransactions,state.pointsMode] = snapshot;
+    return false;
+  };
   window.HALO_V5_COMMERCIAL = window.HALO_COMMERCIAL_EXTENSION;
 })();

@@ -1,0 +1,29 @@
+.studio-course-video video::cue { color: #fff; background-color: #202322ee; }
+.studio-course-video .studio-course-transport { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+.studio-course-playback, .studio-course-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.studio-course-playback button, .studio-course-tools button, .studio-course-tools select { min-width: 44px; }
+.studio-course-playback [data-action="studio-course-play"] {
+  min-width: 66px; min-height: 44px; padding-inline: 12px; border-radius: 9px;
+  color: #241b13; background: #ecc195; font-size: 14px; font-weight: 750;
+}
+.studio-course-playback [data-action="studio-course-play"]:not(:disabled):hover { background: #f7d4ad; }
+.studio-course-playback [data-action="studio-course-play"]:focus-visible { outline: 2px solid #fff4e8; outline-offset: 2px; }
+.studio-course-playback [data-studio-course-time] { padding-inline: 3px; white-space: nowrap; }
+.studio-course-tools button[aria-pressed="true"] { color: #ffe5c8; background-color: #42483a; }
+.studio-course-tools select:focus-visible, .studio-course-video button:focus-visible, .studio-course-seek input:focus-visible { outline: 2px solid #ffd4aa; outline-offset: -2px; }
+.studio-course-video:fullscreen, .studio-course-video.is-expanded {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  border-radius: 0; background: #151914;
+}
+.studio-course-video.is-expanded {
+  position: fixed; inset: 0; z-index: 10000; height: 100dvh;
+}
+body:has(.studio-course-video.is-expanded) { overflow: hidden; }
+.studio-course-video:fullscreen .studio-course-stage,
+.studio-course-video.is-expanded .studio-course-stage { aspect-ratio: auto; min-width: 0; min-height: 0; background: #151914; }
+.studio-course-video:fullscreen .studio-course-controls,
+.studio-course-video.is-expanded .studio-course-controls {
+  width: min(100%, 960px); margin: 0 auto;
+  padding: 0 max(14px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}

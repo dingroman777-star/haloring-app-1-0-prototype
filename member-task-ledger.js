@@ -90,6 +90,12 @@
             && (!Number.isFinite(stamp(context.registration)) || stamp(row.startedAt) >= stamp(context.registration))
             && Number.isFinite(row.duration) && row.duration > 0 && Number.isFinite(row.positionSeconds) && row.positionSeconds >= row.duration * 60);
         }
+        if (input.reportKey && ["weekly-feedback","monthly-review"].includes(input.taskId)) {
+          const key = "review20:" + JSON.stringify([context.account,context.registration]);
+          const review = JSON.parse(localStorage.getItem(key) || "{}").reviews?.[input.reportKey];
+          return !!review && review.taskId === input.taskId && review.occurredAt === input.occurredAt
+            && ["符合","部分符合","不符合"].includes(review.answer);
+        }
         if (input.taskId === "monthly-review") {
           const raw = localStorage.getItem(SUBJECTIVE_KEY), rows = JSON.parse(raw || "null");
           context.subjectiveRaw = raw;

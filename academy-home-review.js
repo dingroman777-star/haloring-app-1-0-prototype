@@ -99,9 +99,9 @@
   }
   function catalog(s){
     const all=M.available(s.rank),courses=M.available(s.rank,view.filter),list=view.expanded?courses:courses.slice(0,4);
-    const continuing=all.find(c=>progress(c)>0&&status(c)!=='已完成'),recommended=continuing||all.find(c=>c.price===0&&status(c)!=='已完成');
-    return (recommended?'<section class="ac-resume"><span>'+(continuing?'继续上次学习':'从第一课开始')+'</span><h2>'+escape(recommended.title)+'</h2><p>'+(continuing?status(recommended)+' · 已完成 '+progress(recommended)+' / '+recommended.lessons+' 节':'免费入门课程，先熟悉你的 Halo Ring。')+'</p>'+open(status(recommended)==='待测评'?'完成课后测评':continuing?'继续学习':'查看课程',recommended.id,'ac-primary')+'</section>':'')+
-      '<section class="ac-catalog"><div class="ac-section-heading"><h2>课程目录</h2><small>'+all.length+' 门</small></div><nav class="ac-filters" aria-label="课程分类">'+Object.entries(M.groups).map(([id,label])=>button(label,'filter:'+id,'','aria-pressed="'+(view.filter===id)+'"')).join('')+'</nav>'+
+    const available=all.filter(c=>(c.price===0||owned(c))&&status(c)!=='已完成'),continuing=available.find(c=>c.id===view.lastStudied)||available.find(c=>progress(c)>0),recommended=continuing||available.find(c=>c.price===0);
+    return (recommended?'<section class="ac-resume"><span>'+(continuing?(view.lastStudied===continuing.id?'上次学到这里':'继续学习'):'从第一课开始')+'</span><h2>'+escape(recommended.title)+'</h2><p>'+(continuing?status(recommended)+' · 已完成 '+progress(recommended)+' / '+recommended.lessons+' 节':'免费入门课程，先熟悉你的 Halo Ring。')+'</p>'+open(status(recommended)==='待测评'?'完成课后测评':continuing?'继续学习':'查看课程',recommended.id,'ac-primary')+'</section>':'')+
+      '<section class="ac-catalog"><div class="ac-section-heading"><h2>课程目录</h2><small>'+courses.length+' 门</small></div><nav class="ac-filters" aria-label="课程分类">'+Object.entries(M.groups).map(([id,label])=>button(label,'filter:'+id,'','aria-pressed="'+(view.filter===id)+'"')).join('')+'</nav>'+
       (list.length?list.map(courseRow).join(''):'<div class="ac-empty"><p>当前身份下，这个分类暂无课程。</p>'+button('查看全部课程','filter:all','ac-link')+'</div>')+
       (courses.length>4?button(view.expanded?'收起课程':'查看全部 '+courses.length+' 门课程','expand','ac-more'):'')+'</section>';
   }
@@ -111,7 +111,7 @@
     const chosen=Object.hasOwn(filters,view.learningFilter)?view.learningFilter:'all',labels={unstarted:'已兑换 · 未开始',studying:'学习中',assessment:'待测评',completed:'已完成'};
     const list=all.filter(c=>chosen==='all'||status(c)===labels[chosen]);
     return '<section><h2>学习记录</h2><p>学习进度与课后测评分别保存，不影响合作申请和晋升。</p><nav class="ac-filters" aria-label="学习状态">'+Object.entries(filters).map(([id,label])=>button(label,'learning-filter:'+id,'','aria-pressed="'+(chosen===id)+'"')).join('')+'</nav>'+
-      (list.length?list.map(courseRow).join(''):'<div class="ac-empty"><p>'+(all.length?'暂无这一状态的课程。':'还没有学习记录，先从免费入门课程开始。')+'</p>'+button('浏览课程','panel:courses','ac-secondary')+'</div>')+'</section>'+
+      (list.length?list.map(courseRow).join(''):'<div class="ac-empty"><p>'+(all.length?'暂无这一状态的课程。':'还没有学习记录，先从免费入门课程开始。')+'</p>'+(all.length?button('查看全部学习记录','learning-filter:all','ac-secondary'):button('浏览课程','panel:courses','ac-secondary'))+'</div>')+'</section>'+
       '<section class="ac-schedule"><h2>我的报名</h2>'+(booked.length?booked.map(eventRow).join(''):'<p class="ac-empty">暂无报名记录。</p>')+button('查看课程安排','panel:schedule','ac-link')+'</section>';
   }
   function home(s){
@@ -122,7 +122,7 @@
     if(panel==='resources')body='<section><h2>资料与服务工具</h2><p>学习内容在课程中，日常查阅和分享工具在这里。</p>'+Object.entries(resources).map(([id,r])=>open('<span><strong>'+r.title+'</strong><small>'+(resourceFiles[id]?'PDF 附件 · ':'图文资料 · ')+r.description+(view.reads.includes(id)?' · 已读':'')+'</small></span><span>›</span>',id,'ac-event')).join('')+
       button('<span><strong>推广工具</strong><small>'+(s.rank>0?'推广名片与分享链接':'合作身份生效后可使用')+'</small></span><span>›</span>','tools','ac-event')+'</section>';
     return '<article class="academy-home"><header class="ac-header">'+button('‹',panel==='courses'?'back':'academy-home','ac-back','aria-label="'+(panel==='courses'?'返回代理中心':'返回商学院')+'"')+'<h1>'+(panel==='courses'?'商学院':M.panels[panel])+'</h1></header>'+
-      '<div class="ac-intro"><p>从了解产品，到做好每一次服务。</p><span class="ac-identity">'+escape(s.rank===null?'身份暂未取得':s.rank===0?'普通会员 · Member':ranks.rankLabel(s.rank))+'</span></div>'+
+      '<div class="ac-intro"><span class="ac-identity">'+escape(s.rank===null?'身份暂未取得':s.rank===0?'普通会员 · Member':ranks.rankLabel(s.rank))+'</span></div>'+
       '<nav class="ac-tabs" aria-label="商学院栏目">'+Object.entries(M.panels).map(([id,label])=>button(label,'panel:'+id,'','aria-pressed="'+(panel===id)+'"')).join('')+'</nav>'+notice()+
       (ready?body:'<p>记录暂不可读取，请重试后继续。</p>')+
       '<div class="ac-points">'+button('<span><strong>Halo Points</strong><small>'+escape(s.points===null?'积分信息暂未取得':s.pending>0?'积分使用暂时暂停':'可用 '+s.points.toLocaleString('zh-CN')+' 积分')+'</small></span><span>积分账户 ›</span>','points','ac-points-link')+'</div>'+
@@ -130,8 +130,8 @@
   }
   function quiz(c){
     const q=M.quiz(c);
-    if(view.detailMode==='result')return '<section class="ac-panel"><h2>'+(view.results[c.id]?'测评已通过':'本次测评未通过')+'</h2><p role="status">'+(view.results[c.id]?'课程已完成 · 学习记录已保存':'答案与已学进度均保留，可以重新作答。')+'</p><p>'+escape(q.explanation)+'</p>'+button(view.results[c.id]?'查看学习记录':'重新作答',view.results[c.id]?'my-learning':'retry-quiz','ac-primary')+button('回顾课程','overview','ac-secondary')+'</section>';
-    return '<section class="ac-panel"><h2>课后测评</h2><p>'+escape(q.question)+'</p><div role="group" aria-label="测评答案">'+button('可以','answer:yes','ac-secondary','aria-pressed="'+(view.answers[c.id]==='yes')+'"')+button('不可以','answer:no','ac-secondary','aria-pressed="'+(view.answers[c.id]==='no')+'"')+'</div><p>当前选择：'+(view.answers[c.id]==='no'?'不可以':view.answers[c.id]==='yes'?'可以':'尚未选择')+'</p>'+button('提交测评','quiz','ac-primary')+'</section>';
+    if(view.detailMode==='result')return '<section class="ac-panel"><h2>'+(view.results[c.id]?'测评已通过':'本次测评未通过')+'</h2><p role="status">'+(view.results[c.id]?'课程已完成 · 学习记录已保存':'答案与已学进度均保留，可以重新作答。')+'</p><p>'+escape(q.question)+'</p><p>'+(['yes','no'].includes(view.answers[c.id])?'你的选择：'+(view.answers[c.id]==='yes'?'可以':'不可以')+'。':'')+escape(q.explanation)+'</p>'+button(view.results[c.id]?'查看学习记录':'重新作答',view.results[c.id]?'my-learning':'retry-quiz','ac-primary')+button('回顾课程','overview','ac-secondary')+'</section>';
+    return '<section class="ac-panel"><h2>课后测评</h2><p>'+escape(q.question)+'</p><div role="group" aria-label="测评答案">'+button('可以','answer:yes','ac-secondary','aria-pressed="'+(view.answers[c.id]==='yes')+'"')+button('不可以','answer:no','ac-secondary','aria-pressed="'+(view.answers[c.id]==='no')+'"')+'</div><p role="status">'+(view.answers[c.id]==='no'?'已选：不可以':view.answers[c.id]==='yes'?'已选：可以':'选好答案后再提交。')+'</p>'+button('提交测评','quiz','ac-primary',['yes','no'].includes(view.answers[c.id])?'':'disabled')+'</section>';
   }
   function detail(s,ctx){
     const c=M.available(s.rank).find(c=>c.id===view.selected),ev=M.schedule(s.rank).find(c=>c.id===view.selected),r=resources[view.selected];
@@ -155,7 +155,7 @@
     }
     const done=progress(c),entitled=c.price===0||c.price>0&&base.academyEntitlement?.(ctx)===true;
     if(c.price===null)return head+'<p>本课程报名信息尚未发布，暂不能开始学习。</p>'+button('返回商学院','home','ac-primary')+'</article>';
-    if(!entitled)return head+'<section class="ac-panel"><p>'+escape(c.description)+'</p><h2>'+M.priceLabel(c)+'</h2><p>下一步在现有 Halo Points 账户中核对并确认兑换，当前不会扣积分。</p></section>'+button('核对并兑换课程','redeem','ac-primary')+button('查看积分账户','points','ac-secondary')+'</article>';
+    if(!entitled)return head+'<section class="ac-panel"><p>'+escape(c.description)+'</p><h2>'+M.priceLabel(c)+'</h2><p>确认兑换前不会扣积分。兑换后，可从「我的学习」进入这门课。</p></section>'+button('核对并兑换课程','redeem','ac-primary')+button('查看积分账户','points','ac-secondary')+'</article>';
     if(['quiz','result'].includes(view.detailMode)){
       if(done!==c.lessons||view.detailMode==='result'&&typeof view.results[c.id]!=='boolean')return head+'<h2>'+(view.detailMode==='quiz'?'完成课节后再测评':'暂无测评结果')+'</h2><p>请返回课程继续学习。直接打开页面不会生成成绩。</p>'+button('返回课程','overview','ac-primary')+'</article>';
       if(view.detailMode==='quiz'&&view.results[c.id]===true)return head+'<h2>本课程测评已通过</h2><p>无需重复提交，可查看已保存的结果。</p>'+button('查看测评结果','start-quiz','ac-primary')+'</article>';
@@ -219,12 +219,12 @@
       if(name==='redeem'){if(previewSample()){feedback='当前是独立交付示例；请退出演示后使用原积分兑换流程。';ctx.render();return true;}if(c?.id==='advanced'&&s.rank>=1&&!base.openAcademyRedemption?.(ctx)){feedback='当前兑换条件暂未取得，请查看积分账户或开启新的完整演示场景。';ctx.render();}return true;}
       if(['overview','study','start-quiz','retry-quiz','lesson','answer','quiz'].includes(name)&&!allowed)return true;
       if(name==='overview'){next.detailMode='overview';destination='AGT-08';}
-      if(name==='study'){const index=Number(value);if(!Number.isInteger(index)||index<0||index>progress(c)||index>=c.lessons)return true;next.lessonIndex=index;next.detailMode='lesson';destination='ACA-01';}
+      if(name==='study'){const index=Number(value);if(!Number.isInteger(index)||index<0||index>progress(c)||index>=c.lessons)return true;next.lastStudied=c.id;next.lessonIndex=index;next.detailMode='lesson';destination='ACA-01';}
       if(name==='start-quiz'){if(progress(c)!==c.lessons)return true;destination=view.results[c.id]?'ACA-03':'ACA-02';}
-      if(name==='retry-quiz'){if(currentPage!=='ACA-03'||view.results[c.id]!==false||progress(c)!==c.lessons)return true;destination='ACA-02';}
+      if(name==='retry-quiz'){if(currentPage!=='ACA-03'||view.results[c.id]!==false||progress(c)!==c.lessons)return true;next.answers={...view.answers};delete next.answers[c.id];destination='ACA-02';}
       if(name==='lesson'){
         if(view.detailMode!=='lesson'||Number(value)!==view.lessonIndex||Number(value)!==progress(c)||progress(c)>=c.lessons)return true;
-        next.progress={...view.progress,[c.id]:progress(c)+1};next.lessonIndex=progress(c)+1;next.detailMode=next.lessonIndex===c.lessons?'quiz':'lesson';destination=next.detailMode==='quiz'?'ACA-02':'ACA-01';
+        next.lastStudied=c.id;next.progress={...view.progress,[c.id]:progress(c)+1};next.lessonIndex=progress(c)+1;next.detailMode=next.lessonIndex===c.lessons?'quiz':'lesson';destination=next.detailMode==='quiz'?'ACA-02':'ACA-01';
       }
       if(name==='answer'||name==='quiz'){
         if(view.detailMode!=='quiz'||progress(c)!==c.lessons||view.results[c.id])return true;

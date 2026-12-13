@@ -309,7 +309,9 @@
         render(); return true;
       }
       const isLocation = action === "toggle:location" || action.startsWith("devhome:location");
-      if (!state.signedIn || state.accountDeletionStatus === "submitted" || !(state.current === "DEV-10" || (isLocation && state.current === "SET-01"))) return true;
+      const todayRecovery = state.current === "TOD-01" && state.healthDeletionStatus === "ready" && active() &&
+        ((action === "devhome:sync" && ["connected","low"].includes(state.deviceStatus)) || (action === "devhome:reconnect" && state.deviceStatus === "disconnected"));
+      if (!state.signedIn || state.accountDeletionStatus === "submitted" || !(state.current === "DEV-10" || todayRecovery || (isLocation && state.current === "SET-01"))) return true;
       if (action === "toggle:location" || action === "devhome:location") { toggleLocation(); return true; }
       if (action === "devhome:location-allow") { allowLocation(); return true; }
       if (action === "devhome:location-cancel") { locationIntent = null; closeModal(); return true; }
