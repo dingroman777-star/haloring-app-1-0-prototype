@@ -9,7 +9,7 @@
     const allowed=()=>state.signedIn&&state.authVerified&&state.accountDeletionStatus!=='submitted';
     const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
     const newDraft=()=>({feeling:'',note:'',draftId:crypto.randomUUID(),savedId:'',returnRoute:'HAL-01'});
-    const date=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'原记录未保存时间';
+    const date=t=>/^\d{4}-\d{2}-\d{2}$/.test(t)?t+' · 按日期记录':Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'原记录未保存时间';
     let mounted=false,commerceBaseline=null,draft=null,dirty=false,message='',failed=false,entryFrom='';
     const commerce=()=>{try{return localStorage.getItem('haloV5CommercialProgress');}catch{return 'unreadable';}};
     function prepare() {

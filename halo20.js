@@ -19,6 +19,7 @@ window.R20.use("halo", ({
   const source = () => privateChat ? null : currentHaloSource();
   const locked = () => !privateChat && ["paused","archived"].includes(state.conversationStatus);
   const blocked = id => (db().blocked || []).includes(id) && (!db().hideUntil?.[id] || today()<db().hideUntil[id]);
+  const canSuggestAroma = () => !privateChat && db().personalized && !blocked("aroma");
 
   // Local review fixtures only. Prices, conversion units & monthly grants await configuration.
   const packs = [
@@ -27,7 +28,9 @@ window.R20.use("halo", ({
     { name:"加享包", amount:36, units:90 }
   ];
   const book = () => db().haloLedger ||= { trial:0, months:{}, paid:0, receipts:[] };
-  const receipts = () => book().receipts.map(({id,name,amount,time,credited}) => ({id,name,amount,time,credited}));
+  const receipts = () => book().receipts.map(({id,name,amount,units,time,credited}) => ({id,name,amount,units,time,credited}));
+  const spec = pack => `${pack.units} 次通用问答`;
+  const offer = pack => `${pack.name} · ${spec(pack)} · ¥${pack.amount}`;
   function levelBonus() {
     const data = window.HALO_MEMBER_DATA?.snapshot({
       applicationContext:() => ({accountRef:state.authPhone, signedIn:own()}),
@@ -62,19 +65,19 @@ window.R20.use("halo", ({
     if (key === "monthly") reconcile().used++;
     if (key === "paid") q.paid--;
   }
-  function receipt(id, paymentStep=false) {
+  function receipt(id) {
     const r = receipts().find(x => x.id === id);
     if (!r) return "<p>这笔订单已不可查看。</p>";
     return `<section class="h20-slip"><h2>Halo · ${esc(r.name)}</h2><p>订单编号　${esc(id)}</p>
-      <p>购买时间　${esc(r.time)}</p><p>现金支付　¥${r.amount} · 已支付（模拟）</p>
+      <p>购买时间　${esc(r.time)}</p><p>购买规格　${esc(spec(r))}</p><p>现金支付　¥${r.amount} · 已支付（模拟）</p>
       <p>${r.credited ? "已到账 · 文字、语音、分析及方案通用，可跨月使用。" : "到账处理中，请勿重复付款。可刷新状态或联系客服。"}</p>
       <small>加量包名称、规格及价格为演示参数。</small>
-      ${r.credited || !paymentStep ? "" : button("模拟到账回执","credit:" + id)}
+      ${r.credited ? "" : button("刷新到账状态 · 模拟到账回执","credit:" + id)}
       ${button("联系客服","contact:" + id,"secondary")}</section>`;
   }
   function exhausted(advanced) {
     const q = book(), pending = q.receipts.find(x => !x.credited);
-    if (pending) return sheet("支付已完成，正在到账", receipt(pending.id,true));
+    if (pending) return sheet("支付已完成，正在到账", receipt(pending.id));
     const message = q.first ? "本次进阶请求的可用量已用完，首万日常核心服务仍可使用。" :
       !q.boundOnce ? "账号体验已用完。绑定并激活戒指后可按月使用。" :
       isHardwareActive() ? "本月可用量已用完，可等到下月恢复。" : "当前没有可用量。重新绑定后恢复月度规则，同月不重复发放。";
@@ -99,7 +102,7 @@ window.R20.use("halo", ({
       return toast("保存失败，本次未支付");
     }
     purchase = null;
-    sheet("支付回执 · 模拟", receipt(id,true) + button("回到对话，稍后自己发送","close","secondary"));
+    sheet("支付回执 · 模拟", receipt(id) + button("回到对话，稍后自己发送","close","secondary"));
   }
   function credit(id) {
     const q = book(), row = q.receipts.find(r => r.id === id);
@@ -143,7 +146,10 @@ window.R20.use("halo", ({
     if (memory) response = "你确认过一条关于"+memory.category+"的记忆，可点开核对。想调整的话，可以在记忆管理里修改。";
     else if (/方案|放松|睡前|计划|冥想/.test(text)) {
       plan = true;
-      response = "先试一段免费的放松练习，给自己留几分钟安静时间。也可以把几段练习排成睡前方案，由你决定何时开始。";
+      const step=api.life.suggested();
+      response = !step ? "今晚可以先放下手机，给自己留一分钟安静时间。暂时没有其他适合推荐的免费或已拥有课节，你也可以自己挑选。" :
+        step.key==="rest" ? "先试一段免费的放松练习，给自己留几分钟安静时间。也可以把几段练习排成睡前方案，由你决定何时开始。" :
+        "可以从你已拥有的其他课程里挑一节，给自己留几分钟安静时间。也可以排成睡前方案，由你决定何时开始。";
     } else if (s?.kind === "inspiration") response = window.HaloInspiration.reply(text, s.look);
     else if (/HRV/i.test(ref + text)) response = "先看同一时段的个人记录，再对照当时的睡眠和感受。仅凭一次 HRV 不能判断原因。你想从哪一天聊起？";
     else if (/累|疲惫|低落|紧张/.test(text + ref)) response = "先按你说的感受来。今天只留一件必须做的事，其他的能往后放吗？";
@@ -274,6 +280,14 @@ window.R20.use("halo", ({
       <div class="h20-row">${call==="paused"?button("继续","resume"):button("说一句","voice")+button("打断","interrupt")+button("暂停","pause")}${button("结束陪伴","hang")}</div></section>`;
   }
 
+  function planButtons(m,i) {
+    const step=api.life.suggested(), free=step?.key==="rest";
+    const link=(text,action)=>button(text,action,"hal-reply-action");
+    const saved=m.saved ? link("已保存 · "+m.saved,"plans") : "";
+    if (!step) return saved+link("去动静挑选其他课程","browse");
+    return (saved || link(free?"预览睡前方案 · 免费":"预览睡前方案 · 已拥有","plan:"+i))
+      +link(free?"直接试一节免费练习":"试一节已拥有的练习","rest");
+  }
   function row(m, i) {
     if (m.role === "user") return `<div class="message user">${m.source ? `<small>已引用 · ${esc(m.source.text)}</small>` : ""}${m.audio ? "语音转写 · " : ""}${esc(m.text)}</div>`;
     const memory = m.memoryId && state.toggles.memory && state.haloMemories.find(n=>n.id===m.memoryId&&n.confirmed&&!n.paused);
@@ -282,8 +296,8 @@ window.R20.use("halo", ({
       ${m.voice ? `<small>模拟语音 · ${esc(m.voice)}</small>` : ""}
       ${memory ? button("参考记忆 · "+memory.category,"inspect:"+memory.id,"hal-reply-action") : ""}
       ${m.safety ? button("查看求助方式","safety","hal-reply-action") : ""}
-      ${m.plan ? (m.saved ? button("已保存 · "+m.saved,"plans","hal-reply-action") : button("预览睡前方案 · 免费","plan:"+i,"hal-reply-action"))+button("直接试一节免费练习","rest","hal-reply-action") : ""}
-      ${m.product && db().personalized && !blocked("aroma") ? button("另选 · 了解香氛的使用场景","aroma","hal-reply-action") : ""}
+      ${m.plan ? planButtons(m,i) : ""}
+      ${m.product && db().personalized ? (canSuggestAroma() ? button("另选 · 了解香氛的使用场景","aroma","hal-reply-action") : button("自己浏览其他商品","shop","hal-reply-action")) : ""}
       ${!m.safety && !m.plan && i===chat().length-1 ? button("帮我生成方案","prompt:帮我生成方案","hal-reply-action") : ""}
     </div></article>`;
   }
@@ -328,7 +342,11 @@ window.R20.use("halo", ({
     const turn = chat()[i], id = state.activeConversationId, account = owner, temporary = privateChat;
     if (!turn?.plan || turn.saved) return;
     api.life.createPlan("睡前放松", result => {
-      if (!result?.title || account !== owner || temporary) return;
+      if (!result?.title || account !== owner) return;
+      if (temporary) {
+        if (privateChat===temporary && chat()[i]===turn) turn.saved=result.title;
+        return;
+      }
       const c = state.conversations.find(c=>c.id===id);
       if (!c?.messages[i]?.plan) return;
       c.messages[i].saved = result.title;
@@ -347,10 +365,19 @@ window.R20.use("halo", ({
       case "retry": if(failed==="retry") return send();return;
       case "fail": failed="armed";close();return toast("下次普通请求将模拟失败");
       case "plan": return plan(Number(arg));
-      case "rest": return sheet("开始免费练习？", `<p>${esc(studioCourses.catalog.find(c=>c.id==="rest")?.title || "放松练习")} · 免费。确认后进入播放器。</p>${button("确认开始","play","primary")}`);
-      case "play": close();return api.life.play("rest");
-      case "aroma": return sheet("可选商品 · 香氛", "<p>你主动询问了商品。可查看香氛使用方法，不会自动下单。</p>"+button("查看商品详情","product")+button("不适合我","reject"));
-      case "product": close();return api.shop.product("aroma");
+      case "browse": close();return go("NIG-00");
+      case "shop": close();return go("SEL-01");
+      case "rest":case "play": {
+        const step=api.life.suggested();
+        if (!step || cmd==="play" && (arg!==step.key || Number(key)!==step.lesson)) return sheet("可选课节有变化",button("去动静挑选其他课程","browse"));
+        if (cmd==="play") return api.life.play(step.key,step.lesson);
+        const course=studioCourses.catalog.find(c=>c.id===step.key), type=step.key==="rest"?"免费":"已拥有";
+        return sheet(type==="免费"?"开始免费练习？":"开始这节练习？", `<p>${esc(course.title)} · ${type}<br>${esc(course.lessons[step.lesson])}。确认后进入播放器。</p>${button("确认开始","play:"+step.key+":"+step.lesson,"primary")}`);
+      }
+      case "aroma":case "product":
+        if (!canSuggestAroma()) return sheet("推荐已调整",button("自己浏览其他商品","shop"));
+        if (cmd==="product") { close();return api.shop.product("aroma"); }
+        return sheet("可选商品 · 香氛", "<p>你主动询问了商品。可查看香氛使用方法，不会自动下单。</p>"+button("查看商品详情","product")+button("不适合我","reject"));
       case "reject": return api.core.preference("aroma","香氛");
       case "plans": close();return api.life.plans();
       case "journey": return go("HAL-06");
@@ -389,11 +416,11 @@ window.R20.use("halo", ({
       case "bind":return go("DEV-01");
       case "contact":close();return api.core?.support?.(arg);
       case "credit": return credit(arg);
-      case "packs": if(validPurchase(arg)) sheet("通用加量包","<p>文字、语音、分析和方案通用，可跨月。单次现金支付，不自动续费。名称、价格和参数均为模拟。</p>"+packs.map((p,i)=>button(p.name+" · ¥"+p.amount,"pack:"+i+":"+arg)).join(""));return;
+      case "packs": if(validPurchase(arg)) sheet("通用加量包","<p>文字、语音、分析和方案通用，一轮完整问答计一次，可跨月。单次现金支付，不自动续费。名称、价格和参数均为模拟。</p>"+packs.map((p,i)=>button(offer(p),"pack:"+i+":"+arg)).join(""));return;
       case "pack":
         if(!validPurchase(key)||!packs[arg])return;
         purchase.pack=arg;
-        return sheet("确认现金支付",`<p>${packs[arg].name} · ¥${packs[arg].amount}（模拟）</p><p>不自动续费，不使用积分，不计成长与奖励。</p>
+        return sheet("确认现金支付",`<p>${offer(packs[arg])}（模拟）</p><p>可跨月，不自动续费，不使用积分，不计成长与奖励。</p>
           ${button("确认模拟支付","pay:"+key,"primary")}${button("取消","close")}
           <details><summary>异常演示</summary>${button("模拟支付成功、到账延迟","delay:"+key)}</details>`);
       case "pay":case "delay":return pay(arg,cmd==="delay");

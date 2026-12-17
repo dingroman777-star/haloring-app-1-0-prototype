@@ -33,6 +33,16 @@
     return '<section class="ac-panel ac-file" aria-label="PDF 附件"><div class="ac-file-heading"><span class="ac-file-icon" aria-hidden="true">PDF</span><div><h2>'+escape(file.name)+'</h2><p>PDF · '+file.pages+' 页 · '+(file.bytes/1024).toFixed(1)+' KB</p></div></div><div class="ac-file-actions"><a class="ac-primary" href="'+escape(file.url)+'" target="_blank" rel="noopener" aria-label="查看 PDF：'+escape(file.name)+'（新窗口）">查看 PDF ↗</a><a class="ac-secondary" href="'+escape(file.url)+'" download="'+escape(file.name)+'">下载 PDF</a></div><p class="ac-preview-note">查看将在新窗口打开，原页面保留。无法预览时可下载后打开。</p><p class="ac-preview-note">原型示例资料，正式文件待替换。查看与下载不会自动标记已读。</p></section>';
   }
   let view=M.fixture(full),scope='',stamp='',feedback='',ready=false,lastRank=null,ownedAdvanced=false;
+  // Bind a reservation to the displayed session rather than the next demo date.
+  function schedule(rank) {
+    return M.schedule(rank).map(event=>{
+      const slot=view.bookedSlots?.[event.id];
+      if(!slot || !view.bookings[event.id] || !Number.isFinite(Date.parse(slot.startsAt)) ||
+        !(Date.parse(slot.endsAt)>Date.parse(slot.startsAt)))return event;
+      return {...event, date:slot.startsAt.slice(0,10), startsAt:slot.startsAt, endsAt:slot.endsAt};
+    });
+  }
+  const slotFor=event=>({startsAt:event.startsAt,endsAt:event.endsAt});
   function read(ctx){
     ownedAdvanced=false;
     const identity=ctx.applicationContext?.()||{};
@@ -59,6 +69,13 @@
         detailMode:['overview','lesson','quiz','result'].includes(stored.detailMode)?stored.detailMode:'overview'};
       if(view.selected==='intro')view.selected='materials';
       stamp=raw||'';ready=true;lastRank=rank;
+      if(!sample){
+        const legacy=M.events.filter(ev=>ev.startsAt && view.bookings[ev.id] && !view.bookedSlots?.[ev.id]);
+        if(legacy.length) {
+          const slots=Object.fromEntries(legacy.map(ev=>[ev.id,slotFor(ev)]));
+          if(!save({...view,bookedSlots:{...view.bookedSlots,...slots}}))throw new Error('booking migration');
+        }
+      }
       ownedAdvanced=base.academyEntitlement?.(ctx)===true;
       let assets;
       try{assets=window.HALO_MEMBER_DATA?.snapshot(ctx);}catch{/* Free learning remains available. */}
@@ -81,7 +98,7 @@
       view.detailMode=spec.mode;
       const c=M.available(s.rank).find(c=>c.id===view.selected);
       if(c&&spec.mode==='lesson'&&(!Number.isInteger(view.lessonIndex)||view.lessonIndex<0||view.lessonIndex>progress(c)||view.lessonIndex>=c.lessons))view.lessonIndex=Math.min(progress(c),c.lessons-1);
-    }else if(spec.kind==='event'&&!M.events.some(e=>e.id===view.selected))view.selected=M.schedule(s.rank)[0]?.id||'';
+    }else if(spec.kind==='event'&&!M.events.some(e=>e.id===view.selected))view.selected=schedule(s.rank)[0]?.id||'';
     else if(spec.kind==='resource'&&!resources[view.selected])view.selected='materials';
   }
   const listReturn=()=>Object.values(M.panelRoutes).includes(view.returnRoute)?view.returnRoute:M.panelRoutes[view.panel]||'AGT-07';
@@ -106,7 +123,7 @@
       (courses.length>4?button(view.expanded?'收起课程':'查看全部 '+courses.length+' 门课程','expand','ac-more'):'')+'</section>';
   }
   function learning(s){
-    const all=M.available(s.rank).filter(c=>progress(c)>0||owned(c)),booked=M.schedule(s.rank).filter(e=>['booked','cancelled'].includes(view.bookings[e.id]));
+    const all=M.available(s.rank).filter(c=>progress(c)>0||owned(c)),booked=schedule(s.rank).filter(e=>['booked','cancelled'].includes(view.bookings[e.id]));
     const filters={all:'全部',unstarted:'已兑换 · 未开始',studying:'学习中',assessment:'待测评',completed:'已完成'};
     const chosen=Object.hasOwn(filters,view.learningFilter)?view.learningFilter:'all',labels={unstarted:'已兑换 · 未开始',studying:'学习中',assessment:'待测评',completed:'已完成'};
     const list=all.filter(c=>chosen==='all'||status(c)===labels[chosen]);
@@ -115,7 +132,7 @@
       '<section class="ac-schedule"><h2>我的报名</h2>'+(booked.length?booked.map(eventRow).join(''):'<p class="ac-empty">暂无报名记录。</p>')+button('查看课程安排','panel:schedule','ac-link')+'</section>';
   }
   function home(s){
-    const panel=view.panel,events=M.schedule(s.rank);let body='';
+    const panel=view.panel,events=schedule(s.rank);let body='';
     if(panel==='courses')body=catalog(s);
     if(panel==='learning')body=learning(s);
     if(panel==='schedule')body='<section><h2>线上与线下课程</h2><p>查看时间与地点，再选择报名。已报名课程可在“我的学习”管理。</p>'+(events.length?events.map(eventRow).join(''):'<p class="ac-empty">当前身份暂无已发布的线上或线下课程安排。</p>')+'</section>';
@@ -134,7 +151,7 @@
     return '<section class="ac-panel"><h2>课后测评</h2><p>'+escape(q.question)+'</p><div role="group" aria-label="测评答案">'+button('可以','answer:yes','ac-secondary','aria-pressed="'+(view.answers[c.id]==='yes')+'"')+button('不可以','answer:no','ac-secondary','aria-pressed="'+(view.answers[c.id]==='no')+'"')+'</div><p role="status">'+(view.answers[c.id]==='no'?'已选：不可以':view.answers[c.id]==='yes'?'已选：可以':'选好答案后再提交。')+'</p>'+button('提交测评','quiz','ac-primary',['yes','no'].includes(view.answers[c.id])?'':'disabled')+'</section>';
   }
   function detail(s,ctx){
-    const c=M.available(s.rank).find(c=>c.id===view.selected),ev=M.schedule(s.rank).find(c=>c.id===view.selected),r=resources[view.selected];
+    const c=M.available(s.rank).find(c=>c.id===view.selected),ev=schedule(s.rank).find(c=>c.id===view.selected),r=resources[view.selected];
     const inside=c&&view.detailMode!=='overview',name=c?.title||ev?.title||r?.title||'内容暂不可查看';
     const returnLabel=r?'资料工具':ev?(view.returnRoute==='ACA-04'?'我的学习':'课程安排'):listReturn()==='ACA-04'?'我的学习':'商学院';
     const head='<article class="academy-home"><header class="ac-header ac-detail-header">'+button(inside?'‹ 返回课程':'‹ 返回'+returnLabel,inside?'overview':'home','ac-detail-back')+'<h1>'+escape(name)+'</h1></header>'+notice();
@@ -213,7 +230,7 @@
       if(save(next))ctx.go(resources[value]?'ACA-07':M.events.some(e=>e.id===value)?'ACA-06':'AGT-08');return true;
     }else if(['overview','study','start-quiz','retry-quiz','lesson','answer','quiz','book','ask-cancel','cancel-booking','keep-booking','read-resource','redeem','join','leave-room','event-support'].includes(name)){
       if(!M.pageSpecs[currentPage]?.kind)return true;
-      const c=M.available(s.rank).find(c=>c.id===view.selected),ev=M.schedule(s.rank).find(c=>c.id===view.selected),r=resources[view.selected];
+      const c=M.available(s.rank).find(c=>c.id===view.selected),ev=schedule(s.rank).find(c=>c.id===view.selected),r=resources[view.selected];
       if(!c&&!ev&&!r)return true;
       const allowed=c&&(c.price===0||c.price>0&&base.academyEntitlement?.(ctx)===true);
       if(name==='redeem'){if(previewSample()){feedback='当前是独立交付示例；请退出演示后使用原积分兑换流程。';ctx.render();return true;}if(c?.id==='advanced'&&s.rank>=1&&!base.openAcademyRedemption?.(ctx)){feedback='当前兑换条件暂未取得，请查看积分账户或开启新的完整演示场景。';ctx.render();}return true;}
@@ -232,7 +249,7 @@
         if(name==='answer'){if(!['yes','no'].includes(value))return true;next.answers={...view.answers,[c.id]:value};}
         else{if(!['yes','no'].includes(view.answers[c.id])){feedback='请先选择答案。';ctx.render();return true;}next.results={...view.results,[c.id]:view.answers[c.id]===q.answer};destination='ACA-03';}
       }
-      if(name==='book'){if(!ev||eventPhase(ev)!=='waiting'||view.bookings[ev.id]==='booked')return true;next.bookings={...view.bookings,[ev.id]:'booked'};}
+      if(name==='book'){if(!ev||eventPhase(ev)!=='waiting'||view.bookings[ev.id]==='booked')return true;next.bookedSlots={...view.bookedSlots,[ev.id]:slotFor(ev)};next.bookings={...view.bookings,[ev.id]:'booked'};}
       if(name==='ask-cancel'){if(!ev||eventPhase(ev)!=='waiting'||view.bookings[ev.id]!=='booked')return true;next.cancelBooking=ev.id;}
       if(name==='cancel-booking'){if(!ev||eventPhase(ev)!=='waiting'||view.cancelBooking!==ev.id||view.bookings[ev.id]!=='booked')return true;next.bookings={...view.bookings,[ev.id]:'cancelled'};next.cancelBooking='';next.eventRoom='';}
       if(name==='join'){if(!ev||eventPhase(ev)!=='live'||view.bookings[ev.id]!=='booked'||!ev.room)return true;next.eventRoom=ev.id;}

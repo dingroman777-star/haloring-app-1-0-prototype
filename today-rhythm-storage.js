@@ -6,6 +6,7 @@
   const object = value => value && typeof value === 'object' && !Array.isArray(value);
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const fields = () => ({
+    newMember: false,
     recordDraft: { labels: [], note: '' }, recordEditDraft: null, recordEditorMode: 'new', recordEntryContext: null,
     activityRecordDraft: { id: '', feeling: '', note: '' },
     rhythmRecords: {}, rhythmEntryDrafts: {}, rhythmHomeView: null, selectedRhythmDate: '', rhythmMonth: '', rhythmFeeling: '', rhythmNote: '',
@@ -17,6 +18,17 @@
   const phone = source => String(source.authPhone || (source.signedIn ? source.authForm?.phone : '') || '');
   const accountKey = (account, registration = '') => registration ? `${account}|${registration}` : account || 'legacy-session';
   const ownerKey = state => state.todayRhythmScope?.activeKey || accountKey(phone(state), state.memberCreatedAt || '');
+  // RHY-03 keeps its full note on the cycle calendar. Only an explicit feeling
+  // or free text may be mirrored into daily history, including older records.
+  function dailyFeeling(record) {
+    if (record?.category !== 'rhythm') return record;
+    const clean = text => String(text || '').split(/\r?\n/).filter(line => !/^\s*症状\s*[:：]/.test(line)).join('\n').trim();
+    const original = clean(record.original ?? record.note);
+    const label = record.labels?.join('、') || (record.label === '感受记录' ? '' : record.label);
+    if (!original && !label) return null;
+    return { ...record, original, ...(record.note !== undefined ? {note:clean(record.note)} : {}) };
+  }
+  const dailyFeelings = state => (state.subjectiveRecords || []).map(dailyFeeling).filter(r => r && !r.reportMonth);
   const capture = state => Object.fromEntries(Object.entries(fields()).map(([key, fallback]) => [key, clone(state[key] ?? fallback)]));
 
   window.createHaloTodayRhythmStorage = function ({ state, progressKey, recordsKey }) {
@@ -107,7 +119,7 @@
         root.accounts ||= {}; root.registrations ||= {};
         root.accounts[root.activeKey] = capture(state);
         const key = accountKey(account, root.registrations[account] || '');
-        Object.assign(state, clone(root.accounts[key] || fields())); delete root.accounts[key];
+        Object.assign(state, fields(), clone(root.accounts[key] || {})); delete root.accounts[key];
         root.activeKey = key; root.activeAccount = account; root.memberCreatedAtSnapshot = registered;
       } else if (root.activeAccount === account && state.signedIn && registered && root.memberCreatedAtSnapshot !== registered) {
         // Explicit new registration is not a resume of the old account generation.
@@ -126,7 +138,7 @@
       const root = clone(state.todayRhythmScope), key = accountKey(account, Object.prototype.hasOwnProperty.call(root.registrations, account) ? root.registrations[account] : registration);
       if (root.activeKey !== key) {
         root.accounts[root.activeKey] = capture(state);
-        Object.assign(state, clone(root.accounts[key] || fields()));
+        Object.assign(state, fields(), clone(root.accounts[key] || {}));
         delete root.accounts[key];
       }
       root.registrations[account] = Object.prototype.hasOwnProperty.call(root.registrations, account) ? root.registrations[account] : registration;
@@ -196,5 +208,5 @@
       fail: error => { issue = error?.message || '暂时没有保存成功，请稍后重试。'; }, error: () => issue,
       cancelSwitch: () => { switching = false; }, ready: () => ready };
   };
-  window.HaloTodayRhythm = { ownerKey };
+  window.HaloTodayRhythm = { ownerKey, dailyFeeling, dailyFeelings };
 })();

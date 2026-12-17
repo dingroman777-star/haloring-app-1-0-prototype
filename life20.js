@@ -194,22 +194,26 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
     ${account().plans.map(p=>`<section><h3>${esc(p.title)}</h3><p>${p.steps.map(label).map(esc).join(" → ")}<br>${p.remind?"每天 "+esc(p.when)+" 在今日提醒":"未开启提醒"}</p>${btn("开始方案",`run:${p.id}`,true)}${btn("调整",`edit:${p.id}`)}${btn("问 Halo",`planAsk:${p.id}`)}</section>`).join("")||"<p>把免费或已拥有的课节排成自己的顺序。</p>"}`);
   const planBy = key => account().plans.find(p=>p.id===key);
   const label = step => courseBy(step.key)?.lessons[step.lesson]||"不可用课节";
-  const choices = () => studio.catalog.filter(c=>has(c.id)).flatMap(c=>c.lessons.map((_,lesson)=>({key:c.id,lesson})));
+  const choices = () => studio.catalog.filter(c=>has(c.id)&&!blocked(c.id)).flatMap(c=>c.lessons.map((_,lesson)=>({key:c.id,lesson})));
+  const suggested = () => choices()[0];
+  const alternatives = () => '<p>暂时没有其他适合推荐的免费或已拥有课节。你可以主动搜索课程，或调整推荐设置。</p>'+btn("去动静挑选课程","home")+btn("推荐设置","preferences");
   const pick = () => `<label>选择课节<select id="life-pick">${choices().map(s=>`<option value="${s.key}:${s.lesson}">${esc(label(s))}</option>`).join("")}</select></label>`;
   const reminders = () => account().plans.filter(p=>p.remind&&p.when<=time(Date.now())&&p.last!==today());
   function createPlan(name="睡前放松",callback,existing) {
+    if (!existing && !suggested()) return show("选择其他练习",alternatives());
     draft = existing ? structuredClone(existing) : {id:id(),title:name,steps:choices().slice(0,2),remind:false,when:"22:00"};
     onSaved=callback; editor();
   }
   function editor() {
+    const selectable=suggested();
     show("方案预览",`${input("方案名称","name",draft.title,"text",'maxlength="32"')}
       ${check("每天在今日提醒我","remind",draft.remind)}${input("提醒时间","when",draft.when,"time")}
-      ${pick()}${btn("追加所选课节","append")}
-      ${draft.steps.map((s,i)=>`<section><strong>${i+1} · ${esc(label(s))}</strong><div>${i?btn("上移",`up:${i}`):""}${i+1<draft.steps.length?btn("下移",`down:${i}`):""}${btn("换成所选",`swap:${i}`)}${btn("移除",`drop:${i}`)}</div></section>`).join("")}
+      ${selectable?pick()+btn("追加所选课节","append"):alternatives()}
+      ${draft.steps.map((s,i)=>`<section><strong>${i+1} · ${esc(label(s))}</strong><div>${i?btn("上移",`up:${i}`):""}${i+1<draft.steps.length?btn("下移",`down:${i}`):""}${selectable?btn("换成所选",`swap:${i}`):""}${btn("移除",`drop:${i}`)}</div></section>`).join("")}
       ${btn("确认保存方案","savePlan",true)}`);
   }
   function selectedStep() {
-    const [key,l]=val("pick").split(":");
+    const [key,l]=(val("pick")||"").split(":");
     return choices().find(s=>s.key===key&&s.lesson===Number(l));
   }
   function revise(command,i) {
@@ -223,7 +227,7 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
       if (!save()) return;
       onSaved?.(draft); onSaved=null; draft=null; render(); return plans();
     }
-    if (!s) return toast("请重新选课");
+    if (!s && ["append","swap"].includes(command)) return toast("请重新选课");
     if (command==="append") steps.push(s);
     if (command==="drop") steps.splice(i,1);
     if (command==="swap") steps[i]=s;
@@ -241,15 +245,26 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
     account().running={...structuredClone(p),index:0,at:Date.now(),members:[]};
     if (save()) playStep(true);
   }
-  function playStep(restart=false) {
+  function playStep(restart=false,autoPlay=true) {
     const step=currentStep();
     if (!step) return finishPlan();
     if (!has(step.key)) return replace();
-    play(step.key,step.lesson,restart,true);
+    play(step.key,step.lesson,restart,true,autoPlay);
+  }
+  // The directory's “next lesson” is also a plan transition when it selects a later step.
+  function selectStep(key,lesson) {
+    const s=session(), step=currentStep();
+    if (!step || !player || step.key!==player.key || step.lesson!==player.lesson || step.key===key && step.lesson===lesson) return false;
+    const next=s.steps.findIndex((x,i)=>i>s.index && x.key===key && x.lesson===lesson);
+    if (next<0) return false;
+    player.finish(false);
+    s.index=next;
+    if (save()) playStep(true,false);
+    return true;
   }
   function replace() {
     player?.video.pause();
-    show("替换本次课节",`${pick()}${btn("替换并开始","change",true)}${btn("跳过本节","skip")}`);
+    show("替换本次课节",(suggested()?pick()+btn("替换并开始","change",true):alternatives())+btn("跳过本节","skip"));
   }
   function finishPlan() {
     const s=session();
@@ -262,12 +277,12 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
   }
   const blocked = key => !!db().blocked?.includes(key) && (!db().hideUntil?.[key]||today()<db().hideUntil[key]);
   const course = key => { close(); studio.choose(key); };
-  function play(key,lesson=0,restart=false,inPlan=false) {
+  function play(key,lesson=0,restart=false,inPlan=false,autoPlay=true) {
     close();
     if (!has(key)) return course(key);
     if (!inPlan && session()) return show("方案尚未结束",`${btn("继续方案","continue",true)}${btn("结束方案","finishPlan")}`);
     if (restart) { delete account().drafts[key+":"+lesson]; save(); }
-    studio.choose(key,lesson,true,restart);
+    studio.choose(key,lesson,autoPlay,restart);
   }
   function media(key,lesson,video,panel) {
     screen.scrollTop=0;
@@ -348,7 +363,7 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
     },1000);
     return p;
   }
-  studio.connect({media,status,blocked});
+  studio.connect({media,status,blocked,selectStep});
   function home() {
     const night=screen.querySelector(".dongjing-card"), running=session();
     if (!night) return;
@@ -443,6 +458,7 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
         break;
       case "offline":close();act("studio-history:"+k);break;
       case "home":close();go("NIG-00");break;
+      case "preferences":api.core.preferences();break;
       case "plans":plans();break;
       case "newPlan":createPlan();break;
       case "edit":createPlan("",null,planBy(k));break;
@@ -472,9 +488,12 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
         else {account().downloads[k]={quality:val("quality"),wifi:checked("wifi")};save();render();courses("downloads");}
         break;
       case "remove":delete account().downloads[k];save();render();courses("downloads");break;
-      case "resume":if (session()) playStep();else if (has(k)) play(k,Number(l));else course(k);break;
+      case "resume":
+        if (has(k)) studio.choose(k,Number(l),true);
+        else course(k);
+        break;
       case "practice":play(k,Number(l),true);break;
-      case "later":p.video.pause();p.flush();go("NIG-00");break;
+      case "later":p.video.pause();p.flush();go("NIG-00");screen.scrollTop=0;break;
       case "end":p.finish();break;
       case "abandon":p.video.pause();show("放弃本次？","<p>本次不生成体验报告。已学进度保留。</p>"+btn("确认放弃","discard",true));break;
       case "discard":close();p?.finish(true,true);break;
@@ -495,5 +514,5 @@ window.R20.use("life", ({state,go,render,esc,screen,db,save,modal,close,toast,ap
     }
     return true;
   }
-  return {mount,action,list,has,grant,revoke,course,courses,favorite,play,plans,createPlan,reminders,run,start,open,item,used,due};
+  return {mount,action,list,has,grant,revoke,course,courses,favorite,play,plans,createPlan,suggested,reminders,run,start,open,item,used,due};
 });

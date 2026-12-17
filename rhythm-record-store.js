@@ -158,7 +158,8 @@
       if (!saved && retained.some(value => value.id === id)) id = `${id}-${Date.now().toString(36)}`;
       const savedAt = new Date().toISOString(), note = entry.note.trim();
       const nextRecord = { id, date: entry.date, feeling: entry.feeling, note, source: "user-record", savedAt, ownerAccount: entry.owner };
-      const nextUserRecords = [...retained, { id, label: entry.feeling || "感受记录", labels: entry.feeling ? [entry.feeling] : [], original: note, category: "rhythm", source: "user-record", occurredAt: entry.date, recordedAt: savedAt, ownerAccount: entry.owner }];
+      const daily = window.HaloTodayRhythm.dailyFeeling({ id, label: entry.feeling || "感受记录", labels: entry.feeling ? [entry.feeling] : [], original: note, category: "rhythm", source: "user-record", occurredAt: entry.date, recordedAt: savedAt, ownerAccount: entry.owner });
+      const nextUserRecords = daily ? [...retained, daily] : retained;
       const nextDrafts = restarting ? Object.fromEntries(Object.entries(drafts()).filter(([, value]) => foreign(value))) : { ...drafts() };
       delete nextDrafts[key(entry.owner, entry.date)];
       const nextRecords = restarting ? Object.fromEntries(Object.entries(records()).filter(([, value]) => foreign(value))) : { ...records() };

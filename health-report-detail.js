@@ -7,7 +7,7 @@
   const rangeText = range => `${range.start.replaceAll('-', '.')} — ${range.end.replaceAll('-', '.')}`;
   const duration = minutes => `${Math.floor(minutes / 60)}小时${minutes % 60 ? `${minutes % 60}分` : ''}`;
   const average = rows => rows.length ? Math.round(rows.reduce((n, r) => n + r.sleepMinutes, 0) / rows.length) : null;
-  const validRows = report => (Array.isArray(report.nights) ? report.nights : []).filter(r => r && typeof r.date === 'string' && r.date >= report.range.start && r.date <= report.range.end && Number.isFinite(r.sleepMinutes) && r.sleepMinutes > 0 && r.sleepMinutes <= 1440);
+  const validRows = report => (Array.isArray(report.nights) ? report.nights : []).filter(r => r && (!r.status || r.status === 'valid') && typeof r.date === 'string' && r.date >= report.range.start && r.date <= report.range.end && Number.isInteger(r.sleepMinutes) && r.sleepMinutes > 0 && r.sleepMinutes <= 1440);
   function sample(report) {
     if (report.simulated !== true) return report;
     const monthly = report.type === 'monthly';
@@ -17,11 +17,15 @@
     const gaps = monthly ? [3, 9, 16, 21, 28] : [3, 8];
     const sleep = [402, 427, 415, 390, 440, 408, 432, 417, 401, 428, 420, 405, 438, 412];
     const weather = monthly ? ['usual','usual','slow','energy','usual','rest','slow'] : ['usual','slow','usual','energy','rest','usual','slow'];
-    const nights = monthly ? Array.from({ length: days }, (_, i) => ({ id: `report-sample-month-${i}`, date: add(start, i), status: 'valid', sleepMinutes: sleep[i % sleep.length] + 15 })).filter((r, i) => !gaps.includes(i)) : validRows(report).map(r => ({ ...r }));
+    // Only the standalone report gallery has a separate synthetic month.
+    // The full journey already supplies its actual dated sample nights.
+    const galleryMonth = monthly && report.ruleVersion === 'demo-month-receipt-v1';
+    const nights = galleryMonth ? Array.from({ length: days }, (_, i) => ({ id: `report-sample-month-${i}`, date: add(start, i), status: 'valid', sleepMinutes: sleep[i % sleep.length] + 15 })).filter((r, i) => !gaps.includes(i)) : validRows(report).map(r => ({ ...r }));
+    if (nights.length < 3) return { ...report, nights };
     const weatherDays = nights.slice(monthly ? 2 : 6).map((r, i) => ({ date: r.date, state: weather[i % weather.length] }));
     const energyDays = monthly ? nights.slice(1, -2).map((r, i) => ({ date: r.date, state: ['usual', 'usual', 'low', 'ample', 'usual'][i % 5] })) : [];
     const previousEnd = add(start, -1), previousStart = previousEnd.slice(0, 7) + '-01';
-    const previousNights = monthly ? nights.map((r, i) => ({ date: add(previousStart, i), sleepMinutes: r.sleepMinutes - 23 })) : [];
+    const previousNights = galleryMonth ? nights.map((r, i) => ({ date: add(previousStart, i), sleepMinutes: r.sleepMinutes - 23 })) : [];
     const insight = {
       version: 1, source: 'synthetic-report-sample', simulated: true,
       weatherDays, energyDays, baselineAvailable: monthly,
@@ -30,7 +34,7 @@
         { date: nights[2].date, text: '有点累，昨晚睡得比较晚。', tags: ['有点累', '晚睡'] },
         { date: nights.at(-3).date, text: '今天还不错，午后出去走了走。', tags: ['还不错'] }
       ],
-      previous: monthly ? { range: { start: previousStart, end: previousEnd }, nights: previousNights } : null,
+      previous: galleryMonth ? { range: { start: previousStart, end: previousEnd }, nights: previousNights } : null,
       baseline: monthly ? '这份报告不判断身体能量的长期变化。' : '这是首份14晚报告，暂不判断长期睡眠习惯。'
     };
     const result = { ...report, range: { start, end }, nights, consumerReview: insight, title: monthly ? `${Number(start.slice(5, 7))}月健康回顾` : '我的首份14晚报告' };

@@ -7,7 +7,7 @@ R20.use('reports',({state,healthReports,api,db,save,screen,go,render,today,modal
   const proof=()=>healthReports.reviewContext();
   let sample=7;
   function week(source){
-    const unique=new Map(source.filter(n=>Number.isFinite(n.sleepMinutes)&&n.sleepMinutes>0&&n.sleepMinutes<=1440).map(n=>[n.date,n]));
+    const unique=new Map(source.filter(healthReports.hasDuration).map(n=>[n.date,n]));
     const range=start=>Array.from({length:7},(_,i)=>unique.get(ago(start+i))).filter(Boolean);
     const rows=range(1).slice(0,sample), n=rows.length, prior=range(8);
     const title=n>=5?'完整周报':n>=3?'精简周报':'近 7 天的记录';
@@ -18,9 +18,12 @@ R20.use('reports',({state,healthReports,api,db,save,screen,go,render,today,modal
       const delta=avg(rows)-avg(prior);
       diff=delta?'比上一个 7 天平均每晚'+(delta>0?'多':'少')+'睡了 '+Math.abs(delta)+' 分钟。':'和上一个 7 天的平均睡眠时长相同。';
     }
-    const feel=(state.subjectiveRecords||[]).filter(f=>Number.isFinite(Date.parse(f.occurredAt))&&today(new Date(f.occurredAt))>=ago(7)&&today(new Date(f.occurredAt))<today());
+    const feel=window.HaloTodayRhythm.dailyFeelings(state).filter(f=>Number.isFinite(Date.parse(f.occurredAt))&&today(new Date(f.occurredAt))>=ago(7)&&today(new Date(f.occurredAt))<today());
     const details=rows.map(n=>`<div class="tw-row"><span>${esc(n.date)}</span><strong>${duration(n.sleepMinutes)}</strong></div>`).join('');
-    const feelings=feel.slice(-7).map(f=>`<div class="tw-row">${today(new Date(f.occurredAt))} · ${esc(f.label||f.labels?.join('、')||'记了一条感受')}</div>`).join('');
+    const feelings=feel.slice(-7).map(f=>{
+      const label=f.category==='rhythm'&&!f.labels?.length?f.original:f.label;
+      return `<div class="tw-row">${today(new Date(f.occurredAt))} · ${esc(label||f.labels?.join('、')||'记了一条感受')}</div>`;
+    }).join('');
     const card=`<small>${dates} · ${n} 个有效夜晚</small><p>${info}${diff}</p>`;
     return {title,card,n,taskId:'weekly-feedback',key:'week:'+ago(1),summary:dates+'，'+n+' 个有效夜晚，'+info+diff,
       body:card+details+(feelings?'<h3>这周的感受</h3>'+feelings:'')+(!n?btn('record','记一下现在的感受'):'')};
@@ -31,7 +34,7 @@ R20.use('reports',({state,healthReports,api,db,save,screen,go,render,today,modal
     if(view.panel==='home')return week(view.nights);
     if(view.panel!=='report'||!view.report)return null;
     const r=view.report, monthly=r.type==='monthly';
-    const rows=(r.nights||[]).filter(n=>n.sleepMinutes>0&&n.sleepMinutes<=1440);
+    const rows=(r.nights||[]).filter(n=>healthReports.hasDuration(n)&&(!n.status||n.status==='valid')&&n.date>=r.range.start&&n.date<=r.range.end);
     const title=monthly?'月度健康回顾':'首份 14 晚报告';
     return {title,key:'report:'+r.id,taskId:monthly?'monthly-review':'',summary:title+(rows.length?' · '+rows[0].date+' 至 '+rows.at(-1).date+'，平均睡眠 '+duration(avg(rows)):'')};
   }
@@ -79,7 +82,14 @@ R20.use('reports',({state,healthReports,api,db,save,screen,go,render,today,modal
     if(op==='tasks')go('MEM-04');
     if(op==='done')close();
     if(op==='record')go('TOD-02');
-    if(op==='ask'){const f=get(c);close();api.halo.ask(c.summary+(f?'。我的反馈：'+f.answer+' '+f.note:''),true);}
+    if(op==='privacy'){close();go('HAL-07');}
+    if(op==='ask'){
+      if(!state.toggles.haloBody){
+        modal('身体参考已关闭','<p>没有带入或发送报告。可在隐私设置中开启「参考今天的身体状态」，再回来选择报告。</p>'+btn('privacy','查看 Halo 隐私设置','tw-main')+btn('done','暂不开启'));
+      }else{
+        const f=get(c);close();api.halo.ask(c.summary+(f?'。我的反馈：'+f.answer+' '+f.note:''),true);
+      }
+    }
     return true;
   }
   return {mount,action};

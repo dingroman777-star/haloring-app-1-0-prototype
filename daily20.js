@@ -1,6 +1,6 @@
 /* R20 · Daily journals use the selected day. Device observations remain read-only. */
 R20.use("daily", ({state:s,db,save,screen,go,render,modal,close,toast,esc,api,today,isHardwareActive,
-  sleepRecordDate,activityDataState,sleepReviewRecord,r17Day,rhythmCycleStore,todayHealthRestricted,hrvRecordDate,hrvNightSeries}) => {
+  sleepRecordDate,activityDataState,mainSleep,r17Day,rhythmCycleStore,todayHealthRestricted,hrvRecordDate,hrvNightSeries}) => {
   const b = (label,a,style="tw-link") => `<button type="button" class="${style}" data-action="day20:${esc(a)}">${esc(label)}</button>`;
   const block = (title,html) => `<section class="tw-box day20"><h3>${esc(title)}</h3>${html}</section>`;
   const value = id => document.getElementById("day20-"+id)?.value.trim() || "";
@@ -10,9 +10,6 @@ R20.use("daily", ({state:s,db,save,screen,go,render,modal,close,toast,esc,api,to
   const allowed = () => !!s.authVerified && !todayHealthRestricted();
   const dayOf = () => s.current==="TOD-05" ? sleepRecordDate() : activityDataState().date;
   let period="day", form;
-  function mainSleep(day) {
-    return isHardwareActive() && day===s.healthDemoRecordDate && ["interpretable","baseline","accumulating"].includes(s.dataLifecycle) ? sleepReviewRecord(day) : null;
-  }
   function beats(e) {
     if (!isHardwareActive() || e.day!==s.healthDemoRecordDate) return "";
     const data=window.HALO_HEART_TREND.model({date:e.day,recordDate:s.healthDemoRecordDate,stage:s.dataLifecycle,active:true});
@@ -90,7 +87,7 @@ R20.use("daily", ({state:s,db,save,screen,go,render,modal,close,toast,esc,api,to
     if(start+len>1440)return err("跨日请按两天分别记录。");
     if(Date.parse(day+"T"+at+":00+08:00")+len*60000>Date.now())return err("还没到结束时间，稍后再记录。");
     const data=journal(), main=nap&&mainSleep(day);
-    if(main&&start<main.end&&start+len>main.start)return err("这段时间与主睡眠重叠，请核对。");
+    if(main?.segments&&start<main.end&&start+len>main.start)return err("这段时间与主睡眠重叠，请核对。");
     if(data.entries.some(e=>e.id!==id&&e.nap===nap&&day===e.day&&start<e.start+e.len&&start+len>e.start))return err("与已有记录重叠，请直接修改原记录。");
     const entry={id,day,kind,nap,start,len,before:value("before"),after:value("after")};
     data.entries=[...data.entries.filter(e=>e.id!==id),entry].sort((a,b)=>b.day.localeCompare(a.day)||b.start-a.start);

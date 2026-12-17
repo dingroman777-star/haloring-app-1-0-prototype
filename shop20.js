@@ -2,7 +2,7 @@
  * No external payment, stock, upload, shipping, or support requests. */
 window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close, toast, api, today, act, STUDIO_EVENTS }) => {
   const handoff={
-    "01":["按活动、场景和品类发现商品、课程与组合。","Q61–62 · 授权才个性化；拒绝项不借套餐重推。","购买后在同一推荐位查看履约或本人使用。"],
+    "01":["从实物商品开始，按品类或生活场景选购。","Q61–62 · 未授权仅展示编辑精选；授权后按绑定情况优先展示日用品或戒指。拒绝项不借套餐重推。","已收货商品可按履约状态查看进度或再购。课程和活动共用动静权益。"],
     "02":["关键词、自然语言、热门及历史联想跨四类查找。","Q63 · 类型、可买、价格排序交叉筛选；无结果只准备 Halo 草稿。","缺货和已预约不进只看可买；清空历史不影响收藏。"],
     "03":["核对商品、规格、优惠、配送和我的体验。","Q64、67–68 · 收藏、购物车或直购；交易争议转客服，不公开反馈。","规格分别校验库存。付费课直购；线下先预约；兑换券独立成单。"],
     "04":["按规格合并购物车，勾选商品并确认数量。","Q33 · 只结算勾选项，直购和兑换不混入购物车。","超库存拦截；可移除、改规格或取消勾选。"],
@@ -16,7 +16,7 @@ window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close
   };
   for(const item of window.HALO_V5_PAGES||[]){
     const info=item.id.startsWith("SEL-")&&handoff[item.id.slice(-2)];
-    if(info)Object.assign(item,{function:info[0],interaction:info[1],logic:info[2],data:"R20 当前账号 · 目录、购物车、逐件结算快照、订单及独立售后单；共用券包、积分及学习权益。",exception:"缺少上下文时从原入口重新选择。库存、物流、核销和付款均为本地模拟。",rules:info[1],sdk:"真实支付、库存及服务端事务待联调。",owner:"产品、UI、客户端及交易后端"});
+    if(info)Object.assign(item,{function:info[0],interaction:info[1],logic:info[2],data:"R21 当前账号 · 目录、购物车、逐件结算快照、订单及独立售后单；共用券包、积分及学习权益。",exception:"缺少上下文时从原入口重新选择。库存、物流、核销和付款均为本地模拟。",rules:info[1],sdk:"真实支付、库存及服务端事务待联调。",owner:"产品、UI、客户端及交易后端"});
   }
   const S = () => db().shop ??= {
     cart: [], orders: [], cases: [], favorites: [], history: [], taken: {},
@@ -58,7 +58,11 @@ window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close
     tags:"线下 预约 "+({"yoga-evening":"瑜伽 运动 放松 夜晚","pilates-morning":"运动 普拉提 晨间","breath-night":"呼吸 冥想 睡眠 夜晚 放松"}[id]||"")}));
   function catalog() {
     return [
-      ...Object.entries(products).map(([id,p])=>({id,title:p.title,type:"商品",tags:p.tags,amount:p.variants[0].price,open:p.variants.some((v,i)=>stock(id,i))})),
+      ...Object.entries(products).map(([id,p])=>{
+        const available=p.variants.filter((v,i)=>stock(id,i)>0);
+        return {id,title:p.title,type:"商品",tags:p.tags,amount:(available[0]||p.variants[0]).price,open:!!available.length,
+          from:available.some(v=>v.price!==available[0].price),left:p.variants.reduce((n,v,i)=>n+stock(id,i),0)};
+      }),
       ...courses().map(c=>({...c,amount:c.price*100,type:"课程",tags:[c.kind,c.validity,c.price?"付费":"免费",c.id==="movement"?"运动 拉伸":"睡前 睡眠 放松 夜间"].join(" "),open:true})),
       ...events.map(e=>({...e,type:"活动",amount:e.price*100,open:!state.studioRecords?.[e.id]?.booked&&STUDIO_EVENTS[e.id].seats>0&&Date.parse(STUDIO_EVENTS[e.id].startsAt)>Date.now()})),
       {id:"bundle",type:"组合",title:"睡前放松组合",tags:"套餐 睡眠 睡前 放松 眼罩 课程",amount:bundlePrice(),open:!!stock("mask",0)}
@@ -66,7 +70,7 @@ window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close
   }
   const rejected = id => [id,...(id==="bundle"?["mask","care"]:[])].some(x=>(db().blocked||[]).includes(x)&&(!db().hideUntil?.[x]||today()<db().hideUntil[x]));
   const favorite = id => S().favorites.includes(id) || !!(course(id)&&api.life?.favorite?.(id));
-  const price = item => !item.open ? (item.type==="活动"?(state.studioRecords?.[item.id]?.booked?"已预约":"不可报名"):"暂时缺货") : item.amount ? yuan(item.amount) : "免费";
+  const price = item => item.type==="课程" && item.amount && owned(item.id) ? "已开通" : !item.open ? (item.type==="活动"?(state.studioRecords?.[item.id]?.booked?"已预约":"不可报名"):"暂时缺货") : item.amount ? yuan(item.amount)+(item.from?" 起":"") : "免费";
   function art(id) {
     if(id==="ring") return '<img src="assets/select-ring-hero-v1.png" alt="白色陶瓷款示意">';
     if(["yoga-evening","pilates-morning","movement"].includes(id)) return `<img src="assets/studio-${id==="pilates-morning"?"pilates":"yoga"}-v1.png" alt="">`;
@@ -74,33 +78,51 @@ window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close
   }
   const tiles = items => `<div class="s-tiles">${items.map(item=>`<button data-action="shop:show:${esc(item.id)}"><span class="s-image">${art(item.id)}</span><span class="s-meta">${item.type}${favorite(item.id)?" · 已收藏":""}</span><strong>${esc(item.title)}</strong><span>${price(item)}</span></button>`).join("")}</div>`;
   function home() {
-    const root=screen.querySelector(".sel18"), rows=catalog(), rec=recommend();
-    if(!root) return;
-    const search=root.querySelector(".sel18-search");
-    if(!search) return;
-    search.lastChild.textContent="搜索商品、课程、活动和组合";
-    search.dataset.action="shop:search";
-    root.querySelector(".sel18-feature").dataset.action="shop:show:ring";
-    const count=sum(S().cart,"qty"), bag=root.querySelector('[data-action="go:SEL-04"]');
+    const root=screen.querySelector(".sel18"), search=root?.querySelector(".sel18-search");
+    if(!root||!search) return;
+    const bag=root.querySelector('[data-action="go:SEL-04"]'), count=sum(S().cart,"qty");
     bag.setAttribute("aria-label","购物车，"+count+" 件商品");
     bag.querySelector("span b")?.remove();
     if(count) bag.querySelector("span").insertAdjacentHTML("beforeend",`<b class="select-cart-count">${count}</b>`);
-    const shelf=root.querySelector(".sel18-shelf");
-    const bought=new Set(S().orders.flatMap(o=>o.received?o.lines.filter(x=>x.physical&&x.units.some(u=>!u.refunded)).map(x=>x.id):[]));
-    const show = item => item.open&&!rejected(item.id);
-    const picks=rows.filter(show), upcoming=picks.find(i=>i.type==="活动");
-    const featured=db().personalized&&picks.find(i=>favorite(i.id)) || picks.find(i=>i.id==="mask") || picks[0];
+    search.lastChild.textContent="搜索商品、课程、活动和组合";
+    search.setAttribute("aria-label",search.lastChild.textContent);
+    search.dataset.action="shop:search";
+
+    const picks=catalog().filter(item=>item.open&&!rejected(item.id));
+    const goods=picks.filter(item=>item.type==="商品");
+    const authorized=!!(state.signedIn&&db().personalized);
+    const bound=authorized&&Object.values(state.deviceBindings||{}).some(d=>d?.id&&d.accountRef===state.authPhone);
+    const bought=new Set(authorized?S().orders.flatMap(o=>o.confirmed&&o.received&&!o.cancelled&&o.type!=="兑换"?
+      o.lines.filter(x=>x.physical&&free(x).length).map(x=>x.id):[]):[]);
+    const daily=goods.filter(x=>x.id!=="ring");
+    const repeat=daily.filter(x=>bought.has(x.id));
+    const featured=(authorized&&(bound?
+      repeat[0]||daily.find(x=>favorite(x.id))||daily.find(x=>x.id==="aroma")||daily[0]:
+      goods.find(x=>x.id==="ring")))||goods[0];
+    const shelf=root.querySelector(".sel18-shelf"), hero=root.querySelector(".sel18-feature");
+    const stockText=item=>item.id==="ring"?"有货":"库存 "+item.left+" 件";
+    const line=item=>`<strong>${esc(item.title)}</strong><span class="s-ticket"><b>${price(item)}</b><small>${stockText(item)}</small></span>`;
+    if(featured){
+      const reason=!authorized?"编辑精选":!bound&&featured.id==="ring"?"初次选戒":bound&&bought.has(featured.id)?"再次选购":bound&&favorite(featured.id)?"来自收藏":"日常精选";
+      hero.outerHTML=`<button class="s-hero" data-action="shop:show:${featured.id}"><span class="s-hero-copy"><small>${reason} ›</small>${line(featured)}</span><span class="s20 s-hero-art">${art(featured.id)}</span></button>`;
+    }else hero.remove();
+    const others=goods.filter(x=>x!==featured);
+    const upcoming=picks.find(i=>i.type==="活动"), bundle=picks.find(x=>x.id==="bundle");
+    const coursePick=(authorized&&picks.find(x=>x.type==="课程"&&x.amount&&owned(x.id)))||picks.find(x=>x.type==="课程");
+    const rec=authorized&&recommend();
+    const info=item=>`<button class="s-pair" data-action="shop:show:${item.id}"><span class="s-thumb">${art(item.id)}</span><span>${esc(item.title)}<small>${item.type==="商品"?stockText(item):item.type==="组合"?"轻便眼罩与系列课":esc(item.kind)}</small></span><b>${price(item)} ›</b></button>`;
     shelf.innerHTML=`<div class="s20 s-home">
-      ${row("<h2>日常精选</h2>",b("全部商品 ›","search:商品","link"))}
-      ${chips(["穿戴","睡眠","嗅觉","肌肤"],"find")}
-      ${row("<strong>生活场景</strong>",b("我的收藏","favorites","link"))}
-      ${chips(["睡前放松","运动","旅行","日常"],"find")}
-      ${upcoming?`<button class="s-banner" data-action="shop:show:${upcoming.id}"><span>品牌活动 · 线下体验<strong>${upcoming.title}</strong>查看场次 ›</span>${art(upcoming.id)}</button>`:`<button class="s-banner" data-action="shop:go:STU-08"><span>品牌活动 · 线下体验<strong>Halo Studio</strong>查看我的场次 ›</span>${art("yoga-evening")}</button>`}
-      ${rec?box(rec.title,note(rec.reason)+b("查看进度 ›",rec.action.slice(5),"link")):featured?box(db().personalized?"为你精选":"今日精选",row(b(featured.title,"show:"+featured.id,"link"),b("偏好","pref:"+featured.id,"link"))+note(db().personalized&&favorite(featured.id)?"来自你的收藏。":"本期编辑精选，不读取身体记录。")):""}
-      ${box("课程与活动",tiles(picks.filter(x=>x.type==="课程"||x.type==="活动").slice(0,4))+row(b("全部课程 ›","search:课程","link"),b("线下活动 ›","search:活动","link")))}
-      ${picks.some(x=>x.id==="bundle")?box("组合选购",row(b("睡前放松组合","show:bundle","link"),yuan(bundlePrice()))+note("轻便眼罩搭配系列课，分别列出价格与权益。")):""}
-      ${box("再次购买",bought.size?tiles(rows.filter(x=>bought.has(x.id)&&show(x))):note("收货后，可以在这里找到用过的商品。"))}
-      ${box("全部商品",tiles(rows.filter(x=>x.type==="商品")))}
+      ${chips(["穿戴","睡眠","嗅觉","肌肤"],"category")}
+      ${row("<h2>甄选好物</h2>",b("全部商品 ›","search:商品","link"))}
+      ${others.length?`<div class="s-goods">${others.map(item=>`<button data-action="shop:show:${item.id}"><span class="s-image">${art(item.id)}</span>${line(item)}</button>`).join("")}</div>`:featured?"":note("暂无推荐商品。仍可按品类查找。")}
+      ${row(b("我的收藏 ›","favorites","link"),featured?b("调整偏好","pref:"+featured.id,"link"):'<button class="link" data-action="core:preferences">推荐设置</button>')}
+      ${rec?row(note(rec.title+" · "+rec.reason),b("查看进度 ›",rec.action.slice(5),"link")):""}
+      ${repeat.length?box("再次购买",repeat.map(info).join("")):""}
+      ${box("生活场景",chips(["睡前放松","运动","旅行","日常"],"category"))}
+      ${bundle?box("组合选购",info(bundle)):""}
+      ${row(b("更多商品 ›","search:商品","link"),b("购物车 ›","go:SEL-04","link"))}
+      ${upcoming?`<button class="s-campaign" data-action="shop:show:${upcoming.id}"><span>品牌活动 · 线下体验</span><strong>${esc(upcoming.title)} ›</strong></button>`:""}
+      ${box("课程与活动",(coursePick?info(coursePick):"")+row(b("全部课程 ›","search:课程","link"),b("线下活动 ›","search:活动","link")))}
       ${row(b("问 Halo","ask","link"),b("联系客服","support","link"))}
       ${note("本地演示 · 库存、优惠及非戒指价格均为示例。")}
     </div>`;
@@ -143,7 +165,8 @@ window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close
   }
   function product(id="ring",couponId="") {
     if(!products[id]&&id!=="bundle") return toast("这件商品暂时不能打开");
-    Object.assign(S(),{product:id,variant:id==="ring"?3:0,qty:1,promo:couponId,edit:null});
+    const i=id==="ring"&&stock("ring",3)?3:products[id]?.variants.findIndex((v,k)=>stock(id,k)>0);
+    Object.assign(S(),{product:id,variant:i>=0?i:0,qty:1,promo:couponId,edit:null});
     save(); go("SEL-03"); screen.scrollTop=0;
   }
   const wallet = () => api.mine?.coupons?.()||[];
@@ -545,6 +568,7 @@ window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close
       case "search":search(x);return true;
       case "favorites":search("收藏");return true;
       case "find":search("全部",x);return true;
+      case "category":search("商品",x);return true;
       case "ask":api.halo.ask(x?"请介绍"+products[x].title+"的使用方法和注意事项。":"我想了解甄选商品的使用方法");return true;
       case "askSearch":api.halo.ask("我在甄选想找："+s.query);return true;
       case "support":api.core.support(state.current==="SEL-13"?ticket()?.id:["SEL-11","SEL-12"].includes(state.current)?o?.id:"");return true;
@@ -617,6 +641,11 @@ window.R20.use("shop", ({ state, go, render, esc, screen, db, save, modal, close
     return true;
   }
   const pendingRings=()=>S().orders.filter(o=>o.received&&!o.activated&&o.lines.some(x=>x.id==="ring"&&free(x).length)).map(o=>o.id);
-  return {mount,action,product,redeem,recommend,buyCourse,logCourse,activate,pendingRings,detail,
+  const giftVariants=id=>(products[id]?.variants||[]).map((v,i)=>({label:v.label,available:stock(id,i)>0}));
+  function giftStock(id,i,restore=false) {
+    if(!products[id]?.variants[i]||(!restore&&!stock(id,i)))return false;
+    take(id,i,restore?-1:1);return true;
+  }
+  return {mount,action,product,redeem,recommend,buyCourse,logCourse,activate,pendingRings,detail,giftVariants,giftStock,
     orders:()=>action("shop:go:SEL-10"),favorites:()=>search("收藏")};
 });

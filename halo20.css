@@ -14,6 +14,7 @@
 .h20-care {margin-top:12px;width:100%;}
 .h20-call {text-align:center;}
 .h20 textarea#h20-private {font:inherit;min-width:0;height:52px;padding:12px 0;border:none;resize:none;}
+.h20 .halo-composer .composer-tool[data-action="h20:voice"] {font-size:13px;white-space:nowrap;}
 .h20 .hal-chat-footer .composer-send {font-size:13px;}
 .h20 button:focus-visible,.h20 textarea:focus-visible {outline:2px solid #377f90;outline-offset:1px;}
 @container (max-height:520px) {.h20 .r-companion {display:none;}.h20 .hal-empty {justify-content:flex-start;}}

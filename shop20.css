@@ -56,3 +56,42 @@
 .s20 .s-empty {padding:50px 5px;text-align:center}
 .s20 .s-empty p {margin-bottom:20px}
 @media (max-width:375px){.s20 .s-chips button {padding:6px 10px}.s20 .s-row{gap:6px}}
+
+/* R21 · keep the first two purchasable items above the floating tab bar. */
+.sel18:has(.s-home) .sel18-head {min-height:54px}
+.sel18 .s-hero {display:grid;grid-template-columns:55% 45%;width:100%;margin-top:10px;overflow:hidden;background:#f8f6f1}
+.sel18 .s-hero-copy {padding:0 0 16px var(--edge);display:grid;gap:6px;position:relative;z-index:1}
+.sel18 .s-hero-copy>small {font-size:13px;color:#49615e}
+.sel18 .s-hero-copy strong {font-size:clamp(16px,5cqw,22px);font-weight:650;line-height:1.26}
+.sel18 .s-hero-art {height:clamp(122px,37cqw,156px);display:block;width:130%;margin-left:-30%;mask-image:linear-gradient(to right,transparent,#000 38%)}
+.sel18 .s-hero-art img {width:100%;height:100%;object-fit:cover}
+.sel18 .s-ticket {display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sel18 .s-ticket b {font-weight:650;font-size:16px;letter-spacing:-.02em;color:#774826}
+.sel18 .s-ticket small {color:#526761;font-size:12px}
+.sel18 .sel18-shelf:has(.s-home) {margin-top:-14px;padding-top:12px;border-radius:20px 20px 0 0}
+.sel18 .sel18-search+.sel18-shelf:has(.s-home) {margin-top:14px}
+.s-home .s-chips {display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 7px;gap:6px}
+.s-home .s-chips button {padding:6px 2px;min-height:38px}
+.s-home .s-goods {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0}
+.s-home .s-goods button {display:flex;align-items:stretch;justify-content:start;flex-direction:column;gap:5px;padding:0;background:none;color:#203437;text-align:left;border-radius:0;font-size:14px}
+.s-home .s-goods .s-image {aspect-ratio:1.54}
+.s-home .s-goods strong {flex:1}
+@container (max-width:347px){
+  .s-home .s-goods strong {font-size:13px;letter-spacing:-.03em}
+}
+.sel18 .s20 .s-ill.mask i {border-radius:29% 27% 38% 38% / 49%;box-shadow:inset 0 2px 6px #f7fcff99,inset 0 -3px 6px #37485538,4px 9px 15px #273c4633}
+.sel18 .s20 .s-ill.aroma i {border-radius:9% 9% 12% 12%;box-shadow:inset 1px 2px 2px #fff8,3px 7px 12px #50351730}
+.sel18 .s20 .s-ill.aroma i::before {background:linear-gradient(90deg,#54463a,#88725d 43%,#4a3e34);border-radius:2px 2px 0 0}
+.sel18 .s20 .s-ill.aroma i::after {content:"";position:absolute;inset:30% 0 24%;background:linear-gradient(90deg,#d9ccbb,#fffcf6 40%,#dbd0c0);border-block:1px solid #fff9}
+.s-home .s-group {padding:12px 0 4px}
+.sel18 .s-home .s-group h2 {margin-bottom:10px}
+.s-home button.s-pair {display:grid;grid-template-columns:50px 1fr auto;gap:12px;width:100%;padding:0;text-align:left;background:none}
+.s-home .s-pair small {display:block;margin-top:3px;color:#526761;font-size:12px}
+.s-home .s-pair .s-thumb {width:50px;height:50px}
+.s-home button.s-campaign {display:flex;justify-content:space-between;width:100%;padding:14px;border-radius:12px;margin:12px 0 18px;gap:10px}
+@media(max-height:700px){
+  .sel18 .s-hero-art {height:108px}
+  .s-home .s-goods .s-image {max-height:80px}
+  .sel18:has(.s-home) .sel18-head {min-height:44px;padding-block:0}
+  .sel18 .s-hero {margin-top:5px}
+}

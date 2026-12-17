@@ -496,7 +496,11 @@
       if (command === "learning" || command === "browse") { pane = command === "learning" ? "learning" : "browse"; rememberLibrary(); render(); return true; }
       if (command === "learning-filter" && Object.hasOwn(learningFilters, value)) { learningFilter = value; rememberLibrary(); render(); return true; }
       if (command === "reset") { category = "全部"; query = ""; rememberLibrary(); render(); return true; }
-      if (command === "open") { choose(value, extra === undefined ? undefined : Number(extra)); return true; }
+      if (command === "open") {
+        const lesson = extra === undefined ? undefined : Number(extra);
+        if (current() === "STU-21" && life?.selectStep(value, lesson)) return true;
+        choose(value, lesson); return true;
+      }
       if (command === "resume" && ["NIG-00", "STU-08"].includes(current())) { choose(value, Number(extra), true); return true; }
       if (command === "library") { views["NIG-00"] = "online"; pane = "browse"; go("NIG-00", false); return true; }
       if (command === "retry") { clipBlob = null; render(); return true; }

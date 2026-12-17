@@ -502,7 +502,7 @@
       headline: "今天的 Body Weather 已准备好",
       summary: "先看今天怎么安排，想知道原因时再展开数据。",
       reason: "今天的记录完整，也已经有你的个人常见范围可供比较。",
-      needed: "7 天个人范围已建立；目前 9 / 14 个有效夜晚",
+      needed: "7 天个人范围已建立；累计有效夜晚请查看健康报告",
       next: "先看今天的建议，再按自己的真实感受调整。",
       signals: [],
       variants: [
@@ -1041,8 +1041,8 @@
     // Historical Halo-only records stay readable. New entries use the same IDs and
     // source as Today; a change or deletion cannot revive an old mirrored copy.
     const records = new Map((state.haloFeelingRecords || []).filter(feelingRecordVisible).map(r=>[r.id,r]));
-    for (const r of state.subjectiveRecords || []) {
-      if (!feelingRecordVisible(r) || r.category === "rhythm" || r.reportMonth || r.source !== "user-record") continue;
+    for (const r of dailyFeelings()) {
+      if (!feelingRecordVisible(r) || r.source !== "user-record") continue;
       const text = [(r.labels || [r.label]).join("、"), r.original].filter(Boolean).join(" · ");
       records.set(r.id,{...r,text});
     }
@@ -1528,7 +1528,17 @@
       const transient=new Set(["lastVisitedRoute","navigationHistory","pageViews","tabStacks","activeTab"]);
       return [...new Set([...persistedAppKeys,"toggles",...Object.keys(saved)])].some(key=>!transient.has(key)&&JSON.stringify(saved[key])!==JSON.stringify(state[key])) ? "记录已在其他页面更新。请刷新后再操作，最新内容会保留。" : "";
     }});
-  oxygenMeasurement = window.createHaloOxygenMeasurement({ state, write: writeBasicProfile, render, go, esc, unavailable: oxygenMeasurementUnavailable, saveUnavailable: oxygenSaveUnavailable,
+  // A copied demo URL can be open in more than one tab. Do not let a stale
+  // timer finish a step that another tab cancelled, saved or retried.
+  function syncMeasurementLedger() {
+    const saved = readStoredJson(APP_PROGRESS_KEY, null);
+    if (!saved?.oxygenMeasurements?.accounts || !oxygenMeasurement) return false;
+    if (JSON.stringify(saved.oxygenMeasurements) === JSON.stringify(state.oxygenMeasurements)) return false;
+    state.oxygenMeasurements = saved.oxygenMeasurements;
+    oxygenMeasurement.prepare();
+    return true;
+  }
+  oxygenMeasurement = window.createHaloOxygenMeasurement({ state, syncLedger: syncMeasurementLedger, write: writeBasicProfile, render, go, esc, unavailable: oxygenMeasurementUnavailable, saveUnavailable: oxygenSaveUnavailable,
     symbol: HALO_SYMBOL,
     recovery: () => measurementPrivacyBlocked() ? { label: "查看数据与隐私", action: "go:SET-01" } : !isHardwareActive() ? { label: "连接 Halo Ring", action: "go:DEV-01" } : !["supported", "off", "quality"].includes(state.oxygenReviewScenario) ? { label: "查看设备信息", action: "go:DEV-11" } : !state.toggles.bluetooth ? { label: "开启蓝牙权限", action: "go:PERM-01" } : { label: "查看连接与同步", action: "go:DEV-10" },
     requestDiscard: q => {
@@ -2082,7 +2092,7 @@
     modalRoot.innerHTML = `<div class="modal-backdrop"><section class="modal info-modal widget-modal gs-modal" role="dialog" aria-modal="true" aria-labelledby="gs-widget-limit-title"><header class="gs-modal-header modal-title-row"><h2 id="gs-widget-limit-title">当前仅支持预览</h2><button class="text-button" data-action="close-modal">关闭</button></header><p>本原型尚未接入系统小组件，没有向你的桌面添加内容。</p><div class="button-row gs-actions"><button class="primary" data-action="close-modal">知道了</button><button class="secondary" data-action="widget-preview">返回预览</button></div></section></div>`;
   }
   function showRecordDetail(label) {
-    const record = state.subjectiveRecords.find(item => item.id === label || item.label === label);
+    const record = window.HaloTodayRhythm.dailyFeeling(state.subjectiveRecords.find(item => item.id === label || item.label === label));
     if (!record) return showInfoModal("记录不存在", "这条记录可能已被删除。返回后可以查看其他记录。");
     if (record.category === "rhythm") return showInfoModal(`${record.label} · 用户记录`, `${record.occurredAt ? recordDateTime(record.occurredAt) : "原记录未保存日期"}\n${record.original || "没有补充文字。"}`, "修改或删除这一天", `rhythm-date:${record.occurredAt}`);
     modalRoot.innerHTML = `<div class="modal-backdrop"><section class="modal record-detail-modal" aria-labelledby="record-detail-title"><header class="modal-title-row"><div><small>用户记录</small><h2 id="record-detail-title">${esc(record.label)}</h2></div><button class="text-button" data-action="close-modal">关闭</button></header><p class="record-detail-date">${esc(record.occurredAt ? recordDateTime(record.occurredAt) : "原记录未保存日期")}${record.updatedAt ? `<br>修改于 ${esc(recordDateTime(record.updatedAt))}` : ""}</p><p class="record-detail-note">${esc(record.original || "没有补充文字。")}</p><details class="record-detail-info"><summary>关于这条记录</summary><p>这是你主动记下的感受，不会改动戒指数据。修改后仍保留原记录时间。</p></details>${buttons([["修改", `record-edit:${record.id}`, "secondary"], ["删除这条记录", `record-delete:${record.id}`, "text-button record-delete-link"]])}</section></div>`;
@@ -2490,7 +2500,7 @@
   function trendRecordNodes(days) {
     if (!state.toggles.trendRecords) return "";
     const today = Date.parse(beijingDateKey() + "T12:00:00+08:00");
-    const records = state.subjectiveRecords.filter(record => record.occurredAt).map(record => ({...record, daysAgo: Math.floor((today - Date.parse(beijingDateKey(new Date(record.occurredAt)) + "T12:00:00+08:00")) / 86400000)})).filter(record => record.daysAgo >= 0 && record.daysAgo < days);
+    const records = dailyFeelings().filter(record => record.occurredAt).map(record => ({...record, daysAgo: Math.floor((today - Date.parse(beijingDateKey(new Date(record.occurredAt)) + "T12:00:00+08:00")) / 86400000)})).filter(record => record.daysAgo >= 0 && record.daysAgo < days);
     if (!records.length) return `<div class="trend-record-empty">这段时间还没有用户记录</div>`;
     return `<div class="trend-record-overlay" aria-label="趋势中的用户记录">${records.map(record => {
       const position = Math.max(4, Math.min(96, ((days - record.daysAgo) / days) * 100));
@@ -2501,8 +2511,9 @@
     return `${toggle("trendRecords", "用户记录", "在趋势图中显示你主动添加的记录")}${state.toggles.trendRecords ? `<p class="trend-record-caption">记录只表示同时出现，不代表它导致了趋势变化。点击可查看时间和原话。</p>` : ""}`;
   }
   function retainedUserRecords() {
-    const content = state.subjectiveRecords.length
-      ? `<div class="retained-records">${state.subjectiveRecords.map(record => `<button class="text-button" data-action="record-detail:${esc(record.id)}">${esc(record.label)}<small>用户记录</small></button>`).join("")}</div>`
+    const records = dailyFeelings();
+    const content = records.length
+      ? `<div class="retained-records">${records.map(record => `<button class="text-button" data-action="record-detail:${esc(record.id)}">${esc(record.label)}<small>用户记录</small></button>`).join("")}</div>`
       : notice("暂无用户记录", "可以补充情绪、疲惫、饮酒、晚睡或经期不适；记录不依赖硬件绑定。", "sage");
     return `${content}<div class="record-editor"><span class="section-label">补充今天的感受</span>${subjectiveMarkers()}</div>`;
   }
@@ -2755,11 +2766,11 @@
     if (operation === "firmware" && state.deviceStatus === "low") return "请先充电，再更新固件";
     return "";
   }
-  function oxygenMeasurementUnavailable(continuing = false) {
+  function oxygenMeasurementUnavailable(continuing = false, type = "oxygen") {
     if (measurementPrivacyBlocked()) return "测量记录正在处理，请到数据与隐私查看状态";
     if (!state.signedIn || !state.authVerified || state.accountDeletionStatus === "submitted") return "请先登录当前账号";
-    if (state.oxygenReviewScenario === "unknown") return "暂时无法确认这款戒指是否支持主动测血氧";
-    if (!["supported", "off", "quality"].includes(state.oxygenReviewScenario)) return "当前戒指不支持主动测血氧";
+    if (type === "oxygen" && state.oxygenReviewScenario === "unknown") return "暂时无法确认这款戒指是否支持主动测血氧";
+    if (type === "oxygen" && !["supported", "off", "quality"].includes(state.oxygenReviewScenario)) return "当前戒指不支持主动测血氧";
     if (Object.values(state.dataPrivacy?.accounts || {}).some(account => account.request?.status === "pending" && account.request.scope?.includes("measurement"))) return "正在处理测量记录，请稍后再试";
     return deviceOperationUnavailable(continuing ? "oxygen-continuation" : "measurement");
   }
@@ -2774,7 +2785,6 @@
     const request = state.dataPrivacy?.accounts?.[account]?.request;
     return !state.signedIn || !state.authVerified || state.healthDeletionStatus !== "ready" || state.accountDeletionStatus !== "ready" || Boolean(request?.status === "pending" && request.scope?.includes("measurement"));
   }
-  function measurementUnavailable(type = state.measurementType) { return type === "oxygen" ? oxygenMeasurementUnavailable() : "这项主动测量能力待确认，暂不能开始。"; }
   function allMeasurementRecords() {
     if (!state.signedIn || !state.authVerified) return [];
     const account = String(state.authPhone || state.authForm?.phone || "prototype-session");
@@ -2785,7 +2795,7 @@
         (!record.ownerAccount || record.ownerAccount === account) && (!record.accountRef || record.accountRef === account) &&
         record.quality !== "invalid" && record.status !== "failed";
     };
-    const records = (oxygenMeasurement?.records() || []).filter(valid);
+    const records = (oxygenMeasurement?.records("all") || []).filter(valid);
     const old = state.lastMeasurement;
     const imported = records.some(record => record.requestId === old?.requestId || old?.id && record.id === old.id || old?.type === "oxygen" && Date.parse(record.occurredAt) === Date.parse(old.occurredAt || old.completedAt));
     if (valid(old) && Object.hasOwn(ACCOUNT_MEASUREMENT_TYPES, old.type) && !imported && Array.isArray(old.metrics) && old.metrics.length) {
@@ -2794,13 +2804,7 @@
     return records.sort((a, b) => Date.parse(a.occurredAt || a.completedAt) - Date.parse(b.occurredAt || b.completedAt));
   }
   function renderMeasurementStart(item) { return measurementCenter.page(); }
-  function renderMeasurementResult(item) {
-    if (state.measurementType === "oxygen") return oxygenMeasurement.page(item);
-    const measurement = ACCOUNT_MEASUREMENT_TYPES[state.measurementType] || ACCOUNT_MEASUREMENT_TYPES.heart;
-    if (state.measurementStatus === "failed") return `${head(item, "MEASUREMENT")}<div class="stack">${notice("本次没有获得可用数据", "连接中断或佩戴不稳，本次不会保存。请确认蓝牙和佩戴后重新测量。", "warm")}${buttons([["重新测量", "measurement-reset", "primary"], ["返回主动测量", "go:HLT-03", "secondary"]])}</div>`;
-    if (state.measurementStatus === "complete") return `${head(item, "MEASUREMENT")}<div class="stack">${notice(`${measurement.label}测量完成`, "以下为原型演示结果，已保存在当前浏览器，不是实际设备采集。", "sage")}${metrics(measurement.metrics)}${quality(`本次${measurement.label}主动测量`, "演示记录", state.lastMeasurement ? new Date(state.lastMeasurement.completedAt).toLocaleString("zh-CN") : "未保存")}${notice("怎样看这次结果", "单次主动测量只反映当下，不用于诊断，也不会单独改变今天的 Body Weather。")}${buttons([["完成", "go:HLT-03", "primary"], ["重新测量", "measurement-reset", "secondary"]])}</div>`;
-    return `${head(item, "MEASURING")}<div class="gated measuring-state"><span class="data-symbol accumulating" aria-hidden="true"><img src="${HALO_SYMBOL}" alt=""></span><h2>正在测量${measurement.label}</h2><p class="caption">原型演示 · 离开后可返回继续</p></div>${buttons([["完成演示测量", "measure-complete", "primary"], ["取消测量", "measurement-cancel", "text-button"]])}`;
-  }
+  function renderMeasurementResult(item) { return oxygenMeasurement.page(item); }
   function legalReadingView() {
     const view = history.state?.legalReading;
     return view && view.route === state.current && pages.some(item => item.id === view.route) && ["agreement", "privacy", "ai"].includes(view.kind) ? view : null;
@@ -2949,12 +2953,12 @@
       state.authForm.codeError = { changed: "手机号或协议状态已变更，请重新获取验证码。", expired: "验证码已过期，请重新获取。", offline: "暂时无法登录，请检查网络后再点登录。", wrong: "验证码不正确，请核对后重试。" }[reason];
       trackPrototypeEvent("auth_login_failed", { attempt_id: login.id, reason, simulated: true });
     } else {
-      const knownAccount = Object.prototype.hasOwnProperty.call(state.todayRhythmScope?.registrations || {}, request.phone);
-      const firstLogin = !knownAccount && !state.signedIn && state.membershipHardwareState === "never-bound" && !state.memberCreatedAt;
+      const firstLogin = !Object.prototype.hasOwnProperty.call(state.todayRhythmScope?.registrations || {}, request.phone);
       const beforeLogin = JSON.parse(JSON.stringify(state));
       window.HaloAccountScope.select(state, request.phone);
-      if (firstLogin) { state.newMember = true; state.memberCreatedAt = new Date().toISOString(); state.dataLifecycle = "none"; }
-      todayRhythmStorage?.select(request.phone, firstLogin ? state.memberCreatedAt : "");
+      // Capture the previous account before initializing any fields of the next one.
+      todayRhythmStorage?.select(request.phone, firstLogin ? new Date().toISOString() : "");
+      if (firstLogin) state.newMember = true;
       state.memberCreatedAt = state.todayRhythmScope.registrations[request.phone] || "";
       state.todayRhythmScope.memberCreatedAtSnapshot = state.memberCreatedAt;
       personalScope?.select(request.phone, state.todayRhythmScope.activeKey);
@@ -3278,8 +3282,11 @@
     const time = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", ...(sameDay ? {} : { month: "numeric", day: "numeric" }), hour: "2-digit", minute: "2-digit", hour12: false }).format(synced);
     return `${state.dataLifecycle === "none" ? "设备" : ""}${sameDay ? "已同步" : "上次同步"} ${time}`;
   }
+  function dailyFeelings() {
+    return window.HaloTodayRhythm.dailyFeelings(state);
+  }
   function todayUserRecords() {
-    return state.subjectiveRecords.filter(record => record.occurredAt && Number.isFinite(Date.parse(record.occurredAt)) && beijingDateKey(new Date(record.occurredAt)) === beijingDateKey()).slice().reverse();
+    return dailyFeelings().filter(record => record.occurredAt && Number.isFinite(Date.parse(record.occurredAt)) && beijingDateKey(new Date(record.occurredAt)) === beijingDateKey()).slice().reverse();
   }
   function todayRecordEntry() {
     const records = todayUserRecords();
@@ -3427,12 +3434,12 @@
   }
   function bodyWeatherRecordLinks() {
     const todayCount = todayUserRecords().length;
-    const total = state.subjectiveRecords.length;
+    const total = dailyFeelings().length;
     const hasDraft = state.recordDraft.labels.length || state.recordDraft.note.trim();
     return `<section class="bw-records"><h2>你的感受</h2><button type="button" class="bw-link-row" data-action="record-new"><span class="bw-row-icon" aria-hidden="true">＋</span><span class="bw-row-copy"><strong>${hasDraft ? "继续未保存的记录" : "记下此刻感受"}</strong><small>用户记录 · ${todayCount ? `今天 ${todayCount} 条` : "今天还没有记录"}</small></span>${healthChevron()}</button>${total ? `<button type="button" class="bw-link-row bw-record-history" data-action="bw-records"><span>查看我的记录</span><span>${total} 条 ${healthChevron()}</span></button>` : ""}${state.recordEditDraft ? `<button type="button" class="text-button" data-action="record-edit:${esc(state.recordEditDraft.id)}">继续上次未保存的修改</button>` : ""}</section>`;
   }
   function showBodyWeatherRecords() {
-    const records = state.subjectiveRecords.filter(record => !["HLT-01", "HLT-02", "HLT-05", "HLT-06"].includes(state.current) || record.category !== "rhythm").slice().sort((a, b) => (Date.parse(b.occurredAt) || 0) - (Date.parse(a.occurredAt) || 0));
+    const records = dailyFeelings().filter(record => !["HLT-01", "HLT-02", "HLT-05", "HLT-06"].includes(state.current) || record.category !== "rhythm").sort((a, b) => (Date.parse(b.occurredAt) || 0) - (Date.parse(a.occurredAt) || 0));
     modalRoot.innerHTML = `<div class="modal-backdrop"><section class="modal bw-records-modal" aria-labelledby="bw-records-title"><header class="modal-title-row"><h2 id="bw-records-title">我的感受记录</h2><button class="text-button" data-action="close-modal">关闭</button></header><p>共 ${records.length} 条 · 用户记录</p><div class="bw-records-list">${records.map(record => setting(record.label, record.occurredAt ? recordDateTime(record.occurredAt) : "原记录未保存日期", `record-detail:${record.id}`)).join("") || "<p>还没有记录，想记的时候再写。</p>"}</div>${buttons([["记下一条", "record-new", "primary"]])}</section></div>`;
   }
   const r17TrendNames = Object.fromEntries(window.R17Days.map(({id, name, shortName}) =>
@@ -3456,7 +3463,7 @@
     }
     const daily = fixture.map((status, index) => {
       const date = beijingDateKey(new Date(end - (fixture.length - 1 - index) * 86400000));
-      const records = state.subjectiveRecords.filter(record => record.occurredAt && Number.isFinite(Date.parse(record.occurredAt)) && beijingDateKey(new Date(record.occurredAt)) === date);
+      const records = dailyFeelings().filter(record => record.occurredAt && Number.isFinite(Date.parse(record.occurredAt)) && beijingDateKey(new Date(record.occurredAt)) === date);
       return { date, status: index === fixture.length - 1 && trendNames[currentKey] ? currentKey : status, records };
     }).slice(-days);
     const selected = daily.find(day => day.date === view.date) || daily.at(-1);
@@ -3536,13 +3543,13 @@
     if (item.id === "TOD-10") return stateShare.body();
     if (item.id === "TOD-09") return healthReports.body();
     if (item.id === "TOD-03") return bodyWeatherDetailPage();
+    if (item.id === "TOD-05" && (isHardwareActive() || healthReports.sleepNight(sleepRecordDate()))) return sleepDetailPage();
     if (item.id === "TOD-01" && !isHardwareActive()) return unboundToday(item);
     if (["TOD-03", "TOD-04", "TOD-05", "TOD-06", "TOD-07", "TOD-09", "TOD-10", "TOD-11"].includes(item.id) && !isHardwareActive()) return unboundHealthDetail(item);
     if (["TOD-04", "TOD-09", "TOD-11"].includes(item.id) && state.dataLifecycle !== "interpretable") return unreadyHealthPage(item);
     const map = {
       "TOD-01": () => todayWeatherHome(item),
       "TOD-02": recordEditorPage,
-      "TOD-05": () => sleepDetailPage(),
       "TOD-06": () => energyDetailPage(),
       "TOD-07": () => activityDetailPage(),
       "TOD-08": () => nightReviewPage(item),
@@ -3550,7 +3557,14 @@
     return map[item.id]?.() || generic(item);
   }
 
-  // The review uses a single simulated night, never a generated historical trend.
+  // Only the detailed demonstration night has stages. Older nights use the
+  // same wake-date ledger as the weekly report, not this chart's distribution.
+  function mainSleep(date, night = healthReports.sleepNight(date)) {
+    if (todayHealthRestricted() || !state.authVerified) return null;
+    if (night) return night.status === "valid" && healthReports.hasDuration(night) ? { asleep: night.sleepMinutes } : null;
+    if (date !== state.healthDemoRecordDate || !isHardwareActive() || !["accumulating","baseline","interpretable"].includes(state.dataLifecycle)) return null;
+    return sleepReviewRecord(date);
+  }
   const SLEEP_STAGE_META = {
     light: { label: "浅睡", color: "#a4b39b", explanation: "浅睡是睡眠的正常组成部分，不等于没睡好。" },
     deep: { label: "深睡", color: "#526d5c", explanation: "深睡也叫慢波睡眠，通常在前半夜更多。" },
@@ -3609,14 +3623,16 @@
     const date = sleepRecordDate();
     const active = isHardwareActive();
     const dated = date === state.healthDemoRecordDate;
-    const available = active && dated && ["accumulating", "baseline", "interpretable"].includes(state.dataLifecycle);
-    const limited = active && dated && state.dataLifecycle === "limited";
-    const record = sleepReviewRecord(date);
+    const night = healthReports.sleepNight(date), record = mainSleep(date, night);
+    const limited = night ? !record : active && dated && state.dataLifecycle === "limited";
     const selected = SLEEP_STAGE_META[state.sleepStage] ? state.sleepStage : "all";
     const heading = sleepDateHeader(date);
-    if (!available) {
-      const title = !active ? "连接戒指后，开始记录睡眠" : limited ? "这一晚的记录不完整" : "这一天还没有睡眠记录";
-      const message = !active ? "戴着戒指睡一晚，醒来后打开 App 同步。" : limited ? "02:10–03:00 少了一段记录，暂不汇总整晚。" : "可以换个日期看看，已有记录不会受影响。";
+    if (record && !record.segments) {
+      return `<article class="sleep-detail">${heading}<section class="sleep-summary"><p>主睡眠时长</p><div class="sleep-duration" aria-label="${sleepDuration(record.asleep)}"><b>${Math.floor(record.asleep / 60)}</b><span>小时</span><b>${record.asleep % 60}</b><span>分</span></div><p class="sleep-summary-note">按醒来日期归档。这一晚只有时长，没有入睡、醒来时间或分期记录。</p></section>${buttons([["返回健康数据", "go:HLT-00", "secondary"]])}</article>`;
+    }
+    if (!record) {
+      const title = limited ? "这一晚的记录不完整" : !active ? "连接戒指后，开始记录睡眠" : "这一天还没有睡眠记录";
+      const message = night ? "暂无可用的主睡眠时长，不推算整晚。" : !active ? "戴着戒指睡一晚，醒来后打开 App 同步。" : limited ? "02:10–03:00 少了一段记录，暂不汇总整晚。" : "可以换个日期看看，已有记录不会受影响。";
       const action = !active ? ["连接 Halo Ring", "go:DEV-01", "primary"] : !dated && state.dataLifecycle !== "none" ? ["查看最近记录", "sleep-date:latest", "primary"] : ["查看连接与同步", "go:DEV-10", "primary"];
       return `<article class="sleep-detail health-dated-empty">${heading}<div class="sleep-empty"><span class="sleep-empty-icon" aria-hidden="true">${domainIcon("sleep")}</span><h2>${title}</h2><p>${message}</p>${limited ? '<small>这是记录缺口，不代表身体异常。</small>' : ""}</div>${buttons([action, ["返回健康数据", "go:HLT-00", "secondary"]])}</article>`;
     }
@@ -3641,7 +3657,7 @@
     persistAppProgress();
   }
   function energyRecordDisclosure(title = "记下此刻感受") {
-    const recent = [...state.subjectiveRecords].slice(-3).reverse();
+    const recent = dailyFeelings().slice(-3).reverse();
     const editor = state.recordDraft.reportMonth
       ? `<p>你还有一份月度回顾草稿，先继续那条记录。</p>${buttons([["继续回顾草稿", "go:TOD-02", "secondary"]])}`
       : `${subjectiveMarkers()}${recent.length ? `<div class="energy-user-records"><h3>最近的用户记录</h3>${recent.map(record => `<button type="button" data-action="record-detail:${esc(record.id)}"><span>${esc(record.label)}<small>${esc(record.occurredAt ? recordDateTime(record.occurredAt) : "未记录时间")}</small></span>${healthChevron()}</button>`).join("")}</div>` : ""}`;
@@ -3652,7 +3668,7 @@
     const { date, active, dated, hasReading, canCompare, limited } = data;
     const day = hasReading && dated ? r17Day() : null;
     const showReference = !day || day.id === "normal";
-    const sleep = sleepReviewRecord(date);
+    const sleep = hasReading ? sleepReviewRecord(date) : null;
     const title = day ? `精力 ${day.scores[1]} 分` : canCompare ? "接近平时" : !active ? "连接戒指，开始记录" : !dated ? "这一天还没有记录" : limited ? "记录还不完整" : hasReading ? "个人范围建立中" : "等待第一晚记录";
     const description = day ? day.day : canCompare ? (date === beijingDateKey() ? "今天先按计划，累了就歇一会儿。" : "这一晚的 HRV 和静息心率接近平时。") : !active ? "戴着戒指睡一晚，醒来后打开 App 同步。" : !dated ? "可以换个日期看看，已有记录不会受影响。" : limited ? "02:10–03:00 少了一段，暂不判断身体状态。" : hasReading ? "已有记录可以看，暂不与平时比较。" : "照常佩戴戒指，睡醒后同步。";
     const next = !active ? ["连接 Halo Ring", "go:DEV-01", "secondary"] : !dated && state.dataLifecycle !== "none" ? ["查看最近记录", "energy-date:latest", "secondary"] : hasReading ? ["查看建立进度", "go:HLT-00", "text-button"] : ["查看连接与同步", "go:DEV-10", "secondary"];
@@ -3826,7 +3842,21 @@
   }
   let disposeHeartTrend = () => {};
   function heartRecordDate() { return state.healthDetailContext?.route === "HLT-01" ? state.healthDetailContext.date : beijingDateKey(); }
-  function heartDataModel(date = heartRecordDate()) { return window.HALO_HEART_TREND.model({ date, recordDate: state.healthDemoRecordDate, stage: state.dataLifecycle, active: isHardwareActive() }); }
+  function heartDataModel(date = heartRecordDate()) { return window.HALO_HEART_TREND.model({ date, recordDate: state.healthDemoRecordDate, stage: state.dataLifecycle, active: isHardwareActive(), manual: measurementPrivacyBlocked() ? [] : oxygenMeasurement?.records("heart") || [] }); }
+  function attachSpotReading(id) {
+    if (measurementPrivacyBlocked()) return;
+    const [type, date, marker, title] = id === "HLT-06" ? ["temperature",temperatureRecordDate(),".temperature-summary,.temperature-empty","皮肤温度"]
+      : id === "HLT-07" ? ["heart",hrvRecordDate(),".hrv-readout","HRV"] : ["heart",heartRecordDate(),".heart-summary,.heart-empty","心率"];
+    const row = oxygenMeasurement.records(type).filter(r=>r.metrics?.some(m=>m[0]===title) && new Date(Date.parse(r.occurredAt)+28800000).toISOString().slice(0,10)===date)
+      .sort((a,b)=>Date.parse(b.occurredAt)-Date.parse(a.occurredAt))[0];
+    const value = row?.metrics?.find(m=>m[0]===title);
+    const time = value && new Date(Date.parse(row.occurredAt)+28800000).toISOString().slice(11,16);
+    const hint = value ? time+" · "+oxygenMeasurement.source(row)+" · 查看测量记录" :
+      date !== beijingDateKey() ? "" : type === "temperature" && !oxygenMeasurement.supports(type) ? "" : "到主动测量选择项目";
+    if (!hint) return;
+    const label = value ? "主动测量 · "+title+" "+value[1]+" "+value[2] : type==="heart" ? "测心率" : "测皮肤温度";
+    screen.querySelector(marker)?.insertAdjacentHTML("afterend",'<button type="button" class="m21-entry" data-action="'+(value ? 'manual-history:'+type : 'go:HLT-03')+'"><span>'+esc(label)+'<small>'+esc(hint)+'</small></span>'+healthChevron()+'</button>');
+  }
   function heartReturnContext() { return { route: "HLT-01", date: heartRecordDate(), view: { ...state.pageViews["HLT-01"] }, trendSelection: state.heartTrendSelection ? { ...state.heartTrendSelection } : null }; }
   function selectHeartDate(date) {
     if (!validHealthDate(date) || state.current !== "HLT-01") return;
@@ -3844,7 +3874,7 @@
     const reading = { latest: model.latest?.value, measuredAt: model.latest?.time, dayResting: model.resting.day, nightResting: model.resting.night };
     const emptyAction = !active ? ["连接 Halo Ring", "go:DEV-01", "primary"] : !dated && state.dataLifecycle !== "none" ? ["查看最近记录", "heart-date:latest", "primary"] : ["查看连接与同步", "go:DEV-10", "primary"];
     const summary = hasReading
-      ? `<section class="heart-summary"><span class="heart-summary-icon" aria-hidden="true">${domainIcon("heart")}</span><p>最近一次</p><div class="heart-reading"><strong>${reading.latest}</strong><span>次/分</span></div><p class="heart-measured-at"><time datetime="${date}T${reading.measuredAt}:00+08:00">${reading.measuredAt} 采集</time><span>非实时读数</span></p><button type="button" class="heart-sync-link" data-action="go:DEV-10">查看连接与同步 ${healthChevron()}</button></section>${window.HALO_HEART_TREND.render(model)}${partial ? '<p class="heart-partial">已保留这一条读数，其他时段的记录还不完整。</p>' : `<section class="heart-resting" aria-labelledby="heart-resting-title"><h2 id="heart-resting-title">静息摘要</h2><div><span><span>日间静息</span><strong>${reading.dayResting === null ? "—" : reading.dayResting}<small>次/分</small></strong></span><span><span>夜间静息</span><strong>${reading.nightResting === null ? "—" : reading.nightResting}<small>次/分</small></strong></span></div></section>`}`
+      ? `<section class="heart-summary"><span class="heart-summary-icon" aria-hidden="true">${domainIcon("heart")}</span><p>最近一次</p><div class="heart-reading"><strong>${reading.latest}</strong><span>次/分</span></div><p class="heart-measured-at"><time datetime="${date}T${reading.measuredAt}:00+08:00">${reading.measuredAt} ${model.latest.manual ? "主动测量" : "采集"}</time><span>非实时读数</span></p><button type="button" class="heart-sync-link" data-action="go:DEV-10">查看连接与同步 ${healthChevron()}</button></section>${window.HALO_HEART_TREND.render(model)}${partial ? '<p class="heart-partial">已保留这一条读数，其他时段的记录还不完整。</p>' : `<section class="heart-resting" aria-labelledby="heart-resting-title"><h2 id="heart-resting-title">静息摘要</h2><div><span><span>日间静息</span><strong>${reading.dayResting === null ? "—" : reading.dayResting}<small>次/分</small></strong></span><span><span>夜间静息</span><strong>${reading.nightResting === null ? "—" : reading.nightResting}<small>次/分</small></strong></span></div></section>`}`
       : `<section class="sleep-empty"><span class="sleep-empty-icon" aria-hidden="true">${domainIcon("heart")}</span><h2>${!active ? "连接戒指，开始记录心率" : "这一天还没有心率记录"}</h2><p>${!active ? "已有的感受记录仍可查看和补充。" : "可以换个日期看看，或查看戒指的同步情况。"}</p></section>${buttons([emptyAction])}`;
     const hasDraft = Boolean(state.recordDraft.labels.length || state.recordDraft.note.trim());
     const recordLabel = hasDraft ? state.recordDraft.reportMonth ? "继续月度回顾草稿" : "继续未保存的记录" : "记下此刻感受";
@@ -4089,6 +4119,13 @@
   function healthOverviewReading(item, date = state.healthSelectedDate) {
     if (date !== beijingDateKey()) item = { ...item, detail: item.detail.replace("今日", "当日").replace("昨晚", "前一晚") };
     const empty = (detail, value = "—") => ({ ...item, detail, value, unit: "", empty: true });
+    if (item.key === "sleep") {
+      const night = healthReports.sleepNight(date);
+      if (night) {
+        const record = mainSleep(date, night);
+        return record ? { ...item, detail: "主睡眠 · 按醒来日期", value: sleepDuration(record.asleep) } : empty("暂无可用时长", "记录不完整");
+      }
+    }
     if (item.key === "hrv") {
       const value = hrvNightSeries().get(date);
       return Number.isFinite(value) ? { ...item, value: String(value), detail: "夜间估算 · 示例数据" } : empty({ privacy: "资料处理中", unbound: "连接后开始记录", limited: "夜间记录有缺口", none: "暂无记录" }[hrvEmptyReason(date)]);
@@ -4097,16 +4134,17 @@
       const data = temperatureDataModel(date), value = data.selected.value;
       return Number.isFinite(value) ? { ...item, value: window.HALO_TEMPERATURE_TREND.formatValue(value), detail: "夜间相对平时 · 示例数据" } : empty({ baseline: "个人温度基线建立中", quality: "这一晚记录不完整", unknown: "功能待确认", unsupported: "当前戒指不支持", unbound: "连接后开始记录", privacy: "数据处理中" }[data.selected.reason] || "暂无记录");
     }
+    if (item.key === "heart") {
+      const latest = heartDataModel(date).latest;
+      if (latest) return { ...item, value: String(latest.value), detail: "最近一次 · "+latest.time+(latest.manual?" · 主动测量":"") };
+    }
     if (!isHardwareActive()) return empty(state.membershipHardwareState === "unbound-retained" ? "等待重新连接" : "连接后开始记录");
     if (item.key === "oxygen") {
       const model = oxygenDayModel(date);
       return model.latest ? { ...item, value: String(model.latest.value), detail: `最近一次 · ${model.latest.time} · ${model.latest.kind === "manual" ? "主动测量" : "自动记录"}` } : empty({ unknown: "功能待确认", unsupported: "当前设备不支持", off: "自动记录未开启", quality: "当天自动记录不足" }[model.reason] || "暂无记录");
     }
     if (date !== state.healthDemoRecordDate || state.dataLifecycle === "none") return empty("暂无记录");
-    if (item.key === "heart") {
-      const latest = heartDataModel(date).latest;
-      return latest ? { ...item, value: String(latest.value), detail: `最近一次 · ${latest.time}` } : empty("暂无记录");
-    }
+    if (item.key === "heart") return empty("暂无记录");
     if (state.dataLifecycle === "limited" && !["heart", "activity"].includes(item.key)) return empty(item.key === "energy" ? "暂不判断身体状态" : "夜间记录有缺口", "记录不完整");
     if (state.dataLifecycle !== "interpretable") {
       if (item.key === "energy") return empty("个人范围尚未建立", "积累中");
@@ -4142,13 +4180,14 @@
   }
   function healthOverviewPage() {
     const date = state.healthSelectedDate;
-    const hasOtherDate = date === state.healthDemoRecordDate || Boolean(oxygenDayModel(date).latest);
+    const night = healthReports.sleepNight(date);
+    const hasOtherDate = !!night || date === state.healthDemoRecordDate || Boolean(oxygenDayModel(date).latest);
     const hrvOnly = !hasOtherDate && hrvNightSeries().has(date);
     const hasDate = hasOtherDate || hrvOnly;
     const active = isHardwareActive();
-    const hasRecords = active && hasDate && state.dataLifecycle !== "none";
-    const status = !active ? "尚未连接 Halo Ring" : !hasRecords ? "暂无同步记录" : state.dataLifecycle === "limited" ? "部分记录尚未同步" : hrvOnly ? "有 HRV 记录 · 示例数据" : `更新于 ${date === beijingDateKey() ? "" : `${healthDateLabel(date)} `}08:44`;
-    const guide = !active ? { title: state.membershipHardwareState === "unbound-retained" ? "连接戒指，继续记录" : "连接戒指，开始记录", body: "睡眠和日常身体记录会在这里显示。", label: "连接 Halo Ring", action: "go:DEV-01" }
+    const hasRecords = !!night || active && hasDate && state.dataLifecycle !== "none";
+    const status = night ? (mainSleep(date, night) ? "已保存主睡眠时长" : "夜间记录不完整") : !active ? "尚未连接 Halo Ring" : !hasRecords ? "暂无同步记录" : state.dataLifecycle === "limited" ? "部分记录尚未同步" : hrvOnly ? "有 HRV 记录 · 示例数据" : `更新于 ${date === beijingDateKey() ? "" : `${healthDateLabel(date)} `}08:44`;
+    const guide = night ? null : !active ? { title: state.membershipHardwareState === "unbound-retained" ? "连接戒指，继续记录" : "连接戒指，开始记录", body: "睡眠和日常身体记录会在这里显示。", label: "连接 Halo Ring", action: "go:DEV-01" }
       : !hasDate ? { title: "这一天还没有记录", body: "已保存的其他日期记录不会受影响。", label: state.dataLifecycle === "none" ? "回到今天" : "查看最近记录", action: state.dataLifecycle === "none" ? "health-date:today" : "health-date:latest" }
       : state.dataLifecycle === "none" ? { title: "等待第一份记录", body: "戴着戒指睡一晚，醒来后打开 App 同步。", label: "查看连接与同步", action: "go:DEV-10" }
       : state.dataLifecycle === "limited" ? { title: "夜间记录少了一段", body: "已收到的心率和活动仍可查看。", label: "查看连接与同步", action: "go:DEV-10" } : null;
@@ -4629,7 +4668,7 @@
     const record = state.studioRecords?.[id] || {};
     const selected = Boolean(event?.price > 0 && record.useVoucher);
     const selectedId = record.selectedVoucherId || record.bookingRequest?.quote?.voucherId || "";
-    const voucher = window.HALO_COMMERCIAL_EXTENSION?.getStudioVoucher?.(id, selected ? selectedId : "", record.bookingRequest?.id || "");
+    const voucher = window.HALO_COMMERCIAL_EXTENSION?.getStudioVoucher?.(id, selectedId, record.bookingRequest?.id || "");
     const invalidVoucher = selected && !voucher?.eligible;
     const discount = selected && !invalidVoucher ? event.price : 0;
     const amount = event && !invalidVoucher ? event.price - discount : null;
@@ -4825,12 +4864,7 @@
     const optionButtons = (options, prefix, selected) => options.map(([value, label]) => `<button class="${selected === value ? "active" : ""}" data-action="${prefix}:${value}">${esc(label)}</button>`).join("");
     return `<section class="review-controls"><p>BODY WEATHER STATES</p><h3>身体天气审阅状态</h3><small>切换结果只用于评审四种天气与五种数据阶段，不会出现在设备界面。</small><div class="review-control-group"><strong>天气状态</strong><div>${optionButtons(weatherOptions, "body-weather", state.bodyWeather)}</div></div><div class="review-control-group"><strong>数据状态</strong><div>${optionButtons(lifecycleOptions, "lifecycle", state.dataLifecycle)}</div></div></section>`;
   }
-  function measurementReviewControls(item) {
-    if (state.measurementType === "oxygen") return oxygenMeasurement?.reviewControls(item) || "";
-    if (item.id !== "HLT-04") return "";
-    const options = [["ready", "测量中"], ["complete", "已完成"], ["failed", "未获得数据"]];
-    return `<section class="review-controls"><p>MEASUREMENT STATES</p><h3>主动测量审阅状态</h3><small>仅供产品、UI、开发与 QA 检查成功和失败状态，不会出现在设备界面。</small><div class="review-control-group"><div>${options.map(([value, label]) => `<button class="${state.measurementStatus === value ? "active" : ""}" data-action="measurement-state:${value}">${label}</button>`).join("")}</div></div></section>`;
-  }
+  function measurementReviewControls(item) { return oxygenMeasurement?.reviewControls(item) || ""; }
   function rhythmReviewControls(item) {
     if (!item.id.startsWith("RHY-") || item.id === "RHY-00") return "";
     const options = [["ready", "正常"], ["empty", "未设置"], ["conflict", "日期冲突"], ["paused", "已暂停"], ["insufficient", "记录不足"], ["error", "加载失败"]];
@@ -4935,6 +4969,7 @@
     document.getElementById("stage-title").textContent = `${item.id} · ${item.name}`;
     renderNavigation();
     renderInspector(item);
+    oxygenMeasurement?.schedule();
     if (item.id === "ACC-03") document.getElementById("review-controls")?.insertAdjacentHTML("beforeend", accountDeletion.reviewControls());
     if (item.id === "PERM-01") document.getElementById("review-controls")?.insertAdjacentHTML("beforeend", `<section class="review-controls"><h3>系统回执演示</h3><small>只模拟系统设置，不访问真实手机权限。失败不改变已有状态。</small><div class="review-control-group"><button data-action="perm:review:success" class="${!permissionCheckFails ? "active" : ""}">正常返回</button><button data-action="perm:review:failed" class="${permissionCheckFails ? "active" : ""}">检查失败</button></div></section>`);
     if (item.id === "PERM-01") document.getElementById("review-controls")?.insertAdjacentHTML("beforeend", systemHealth.reviewControls());
@@ -4953,6 +4988,7 @@
     studioCourses.beforePaint();
     screen.innerHTML = pageBody(item);
     window.R20?.mount(item.id);
+    if (["HLT-01","HLT-06","HLT-07"].includes(item.id)) attachSpotReading(item.id);
     if (item.id === "STU-21") studioCourses.mount();
     if (finishNightSession.failedKey === nightCompletionKey() && (item.id.startsWith("NIG-") || ["TOD-01", "TOD-08"].includes(item.id))) {
       const panel = screen.querySelector(".night-home") || screen, header = panel.querySelector(":scope > header");
@@ -5075,13 +5111,21 @@
     if (action === "health-source:open") modalReturnFocus = screen.querySelector('[data-action="health-source:open"]');
     if (systemHealth?.handle(action)) return;
     if (supportContact?.handle(action)) return;
+    if (action === "manual-history:heart" || action === "manual-history:temperature") {
+      state.measurementCenterFilter = action.split(":")[1];
+      go("HLT-03");
+      return requestAnimationFrame(() => document.getElementById("m21-history")?.scrollIntoView({block:"start"}));
+    }
     if (measurementCenter.handle(action)) return;
     if (state.measurementType !== "oxygen" && (action === "measure-complete" || action === "measurement-reset" || action === "measurement-fail" || action?.startsWith("measurement-state:"))) return showInfoModal("主动测量能力待确认", "当前暂不能开始这项测量。已保存的记录仍可在主动测量中心查看。");
     if (handlePermissionAction(action)) return;
     if (feedbackEditor?.handle(action)) return;
     if (helpCenter?.handle(action)) return;
     if (action === "previous" && helpCenter?.back()) return;
-    if (action === "measurement-start:oxygen") { capturePageView(); return oxygenMeasurement.start(state.current); }
+    if (action?.startsWith("measurement-start:")) {
+      capturePageView();
+      return oxygenMeasurement.start(state.current, null, action.slice("measurement-start:".length));
+    }
     if (state.measurementType === "oxygen" && typeof action === "string") {
       const mapped = { "measure-complete": "complete", "measurement-reset": "retry", "measurement-cancel": "cancel", "measurement-fail": "review-fail", "measurement-state:failed": "review-fail", "measurement-state:complete": "complete", "measurement-state:ready": "start" }[action];
       if (mapped) return oxygenMeasurement.handle(`oxygen-measure:${mapped}`);
@@ -5974,11 +6018,6 @@
       return render();
     }
     if (action === "activate-hardware") return initialSync.handle("initial-sync:continue");
-    if (action.startsWith("measurement-start:")) { const type = action.slice(18); if (!ACCOUNT_MEASUREMENT_TYPES[type]) return; const unavailable = measurementUnavailable(type); if (unavailable) return flash(unavailable); state.measurementType = type; state.measurementStatus = "running"; state.measured = false; return go("HLT-04"); }
-    if (action === "measurement-reset") { if (state.measurementStatus === "running") state.measurementStatus = "ready"; const unavailable = measurementUnavailable(); if (unavailable) return flash(unavailable); state.measurementStatus = "running"; state.measured = false; return render(); }
-    if (action === "measurement-cancel") { state.measurementStatus = "ready"; state.measured = false; return go("HLT-03"); }
-    if (action === "measurement-fail") { state.measurementStatus = "failed"; state.measured = false; return render(); }
-    if (action.startsWith("measurement-state:")) { state.measurementStatus = action.slice(18); state.measured = state.measurementStatus === "complete"; return render(); }
     if (action.startsWith("public-play:")) { const id = action.slice(12); if (!NIGHT_CONTENT[id]) return; state.publicNightChoice = id; state.nightChoice = id; nightPlaylist.setSingle(id); return handleAction("night-start"); }
     if (action === "public-night-end") return handleAction("night-end");
     if (action === "night-preview") return showInfoModal("播放演示", `${currentNightContent().title}，${currentNightContent().duration} 分钟。当前原型不输出真实声音；开始后可以验证暂停、继续、历史与复盘。`, "开始演示", "night-start");
@@ -6036,7 +6075,6 @@
     if (action === "info:privacy-policy") return showInfoModal("隐私政策", "这里说明设备、健康、会员、订单和服务数据的使用范围、保存方式，以及访问、更正、导出和删除入口。法定留存数据不会继续用于运营或个性化。");
     if (action === "info:health-ai-boundary") return showInfoModal("Halo 能做什么、不能做什么", "Halo 可以帮你读懂日常记录，给出生活和运动上的参考；它不会诊断疾病、开处方或处理医疗急症，也不能替代医生和其他专业医疗人员。");
     if (action === "toggle-player") return changeNightPlayback();
-    if (action === "measure-complete") { if (state.measurementStatus !== "running") return flash("请先开始测量"); state.measurementStatus = "ready"; const unavailable = measurementUnavailable(); if (unavailable) { state.measurementStatus = "failed"; return render(); } state.measured = true; state.measurementStatus = "complete"; state.lastMeasurement = { type: state.measurementType, source: "prototype-demo", metrics: ACCOUNT_MEASUREMENT_TYPES[state.measurementType].metrics, completedAt: new Date().toISOString() }; return render(); }
     if (["device-reset-cancel", "device-reset-complete"].includes(action)) return; // Retired unscoped reset actions.
     if (action === "studio-detail-continue") {
       const status = studioDetailState();
@@ -6068,7 +6106,7 @@
       const record = studioRecord();
       if (record.booked || record.bookingRequest?.status === "submitting") return flash("预约正在处理，不能更换体验券。");
       if (record.useVoucher && record.bookingRequest?.id && quote.voucher?.status === "used" && quote.voucher.bookingId === record.bookingRequest.id) return flash("体验券处理状态待确认，请先重试预约。");
-      if (record.useVoucher) { record.useVoucher = false; record.selectedVoucherId = ""; }
+      if (record.useVoucher) record.useVoucher = false; // Keep the chosen voucher when toggling it back on.
       else {
         if (!quote.voucher?.eligible || quote.eventSnapshot.price === 0) return flash("本场无需或不能使用这张体验券。");
         record.useVoucher = true; record.selectedVoucherId = quote.voucher.id;
@@ -6511,6 +6549,11 @@
   try { personalScope.initialize(); } catch (error) { todayRhythmStorage.fail(error); }
   window.addEventListener("storage", event => {
     if (![APP_PROGRESS_KEY, SUBJECTIVE_RECORDS_KEY].includes(event.key)) return;
+    if (event.key === APP_PROGRESS_KEY && syncMeasurementLedger() && ["HLT-03","HLT-04"].includes(state.current)) {
+      if (!modalRoot.querySelector(".modal")) render();
+      else oxygenMeasurement.schedule();
+      return;
+    }
     if (todayRhythmStorage.accessError() || personalScope.accessError()) { render(); return; }
     if (state.current === "TOD-02" || modalRoot.querySelector(".modal") || ["RHY-00", "RHY-03", "RHY-04"].includes(state.current)) return;
     try { todayRhythmStorage.refreshRecords(); } catch (error) { todayRhythmStorage.fail(error); return; }
@@ -6560,7 +6603,7 @@
   const requestedInitial = location.hash.slice(1).toUpperCase();
   window.R20?.init({state,go,render,esc,screen,modalRoot,tabbar,studioCourses,STUDIO_EVENTS,
     close:closeModal,toast:flash,today:beijingDateKey,act:handleAction,isHardwareActive,
-    persist:persistAppProgress,todayUserRecords,studioRecord,healthReports,write:writeNotificationProgress,currentHaloSource,saveHaloConversation,startHaloConversation,membershipCopy,HALO_IP_DEFAULT,r17Day,hasBodyContext,sleepRecordDate,activityDataState,sleepReviewRecord,rhythmManagementStore,commitUserRecords,memberTaskIdentity,rhythmCycleStore,todayHealthRestricted,hrvRecordDate,hrvNightSeries,
+    persist:persistAppProgress,todayUserRecords,studioRecord,healthReports,write:writeNotificationProgress,currentHaloSource,saveHaloConversation,startHaloConversation,membershipCopy,HALO_IP_DEFAULT,r17Day,hasBodyContext,sleepRecordDate,activityDataState,mainSleep,rhythmManagementStore,commitUserRecords,memberTaskIdentity,rhythmCycleStore,todayHealthRestricted,hrvRecordDate,hrvNightSeries,
     stopNight:()=>{const s=state.nightSession;if(s?.status==="playing") return writeNotificationProgress({nightSession:{...s,status:"paused",positionSeconds:nightPosition(s)},playing:false});return true;}});
   const initialCandidate = [...retiredChannelRoutes, "SEL-08"].includes(requestedInitial) ? guardedRoute(requestedInitial) : requestedInitial;
   const initial = pages.some(item => item.id === initialCandidate) ? initialCandidate : "SYS-01";

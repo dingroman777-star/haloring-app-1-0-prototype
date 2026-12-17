@@ -52,7 +52,7 @@
     if (!d || !canUseHistory || todayRecords.length || s.rhythmRecords?.[date]?.feeling) return '';
     const owner = r => r.ownerAccount === s.authPhone && r.recordScope === s.todayRhythmScope.activeKey;
     const ago = offset => dateKey(new Date(Date.parse(date+'T12:00:00+08:00')-86400000*offset));
-    const previous = s.subjectiveRecords.filter(r=>owner(r) && r.source==='user-record' && Number.isFinite(Date.parse(r.occurredAt)) &&
+    const previous = window.HaloTodayRhythm.dailyFeelings(s).filter(r=>owner(r) && r.source==='user-record' && Number.isFinite(Date.parse(r.occurredAt)) &&
       dateKey(new Date(r.occurredAt))===ago(1)).sort((a,b)=>Date.parse(b.occurredAt)-Date.parse(a.occurredAt))[0];
     if (previous?.label==='有点累') {
       const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Shanghai'}).format(new Date(previous.occurredAt)));
@@ -155,7 +155,7 @@
     const history = active || s.membershipHardwareState==='unbound-retained';
     const data = raw.filter(r=>!r.empty || d);
     const canMeasure = active && s.deviceStatus==='connected';
-    const tools = [canMeasure ? tool(m,'status','主动测量','测一次心率或血氧','go:HLT-03') : '',
+    const tools = [canMeasure ? tool(m,'status','主动测量','一键测量、单项测量和历史记录','go:HLT-03') : '',
       history ? tool(m,'report','健康报告','周报、14 晚报告与月度回顾','go:TOD-09') : '',
       history && !data.length ? tool(m,'time','历史记录','按日期查看健康数据','go:HLT-00') : '',
       !active || phone.length ? tool(m,'heart','手机系统健康',phone.length?'管理已授权的项目':'选择要读取的记录','go:PERM-01') : ''].join('');

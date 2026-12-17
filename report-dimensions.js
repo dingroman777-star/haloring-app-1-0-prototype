@@ -24,7 +24,7 @@
       return true;
     }).slice().sort((a, b) => a.date.localeCompare(b.date));
   }
-  const nightsIn = (report, range) => rowsIn(report?.nights, range, row => Number.isFinite(row.sleepMinutes) && row.sleepMinutes > 0 && row.sleepMinutes <= 1440);
+  const nightsIn = (report, range) => rowsIn(report?.nights, range, row => (!row.status || row.status === 'valid') && Number.isInteger(row.sleepMinutes) && row.sleepMinutes > 0 && row.sleepMinutes <= 1440);
   function quantile(values, fraction) {
     if (!values.length) return null;
     const sorted = values.slice().sort((a, b) => a - b), at = (sorted.length - 1) * fraction;

@@ -223,28 +223,10 @@
       holder.replaceChildren(...[head,message].filter(Boolean));
       break;
     }
-    case "HLT-03": {
-      const option=action("measurement-start:oxygen")?.closest(".measure-option");
-      if (option) {
-        option.classList.add("well-measure");
-        replace(".measure-options h2",option.querySelector("button:disabled")?"测量准备":"现在可以测");
-        const extras=all(".measure-option:not(.well-measure)");
-        if(extras.length){
-          const group=document.createElement("section");
-          group.className="measure-options well-other";
-          const title=document.createElement("h2");title.textContent="其他指标";
-          group.append(title,...extras);$(".measure-history")?.after(group);
-        }
-        const history=$(".measure-history");
-        if(history && history.querySelectorAll(".measure-record").length>3) {const link=control("跳到其他指标");link.addEventListener("click",()=>follow($(".well-other")));if($(".well-other"))option.after(link);}
-      }
-      break;
-    }
     case "HLT-04": {
       const value=$(".oxygen-measure-result"), ready=$(".oxygen-measure-steps [aria-current]");
-      if (value && !value.classList.contains("is-pending")) value.after(note("可在「主动测量」里找回这条记录，不计入睡眠血氧。"));
       if(ready?.dataset.state==="current" && $(".oxygen-measure-visual")) {
-        replace(".oxygen-measure-body .oxygen-measure-caption", "演示测量不会读取真实戒指。");
+        if (!$('.oxygen-measure-steps[aria-label="项目进度"]')) replace(".oxygen-measure-body .oxygen-measure-caption", "演示测量不会读取真实戒指。");
         const extra=$(".oxygen-measure-actions + .oxygen-measure-caption");
         if(extra) $(".oxygen-measure-actions").before(extra);
       }

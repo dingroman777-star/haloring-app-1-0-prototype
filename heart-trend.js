@@ -12,10 +12,19 @@
     { id: "day", resting: null, values: [["07:08",84],["07:23",78],["07:38",70],["08:08",74],["08:23",76],["08:38",72]] },
   ];
   const fixture = groups.flatMap(group => group.values.map(([time, value]) => ({ time, minute: minutes(time), value, segment: group.id, resting: group.resting })));
-  function model({ date, recordDate, stage, active, now = Date.now() }) {
+  function model({ date, recordDate, stage, active, manual = [], now = Date.now() }) {
     const eligible = active && date === recordDate && ["accumulating", "baseline", "interpretable", "limited"].includes(stage);
     const partial = stage === "limited";
     const samples = (eligible ? partial ? fixture.slice(-1) : fixture : []).map(point => ({ ...point, occurredAt: `${date}T${point.time}:00+08:00` })).filter(point => Date.parse(point.occurredAt) <= now);
+    for (const r of manual) {
+      const ms = Date.parse(r.occurredAt);
+      if (!Number.isFinite(ms) || ms > now) continue;
+      const local = new Date(ms + 28800000).toISOString();
+      if (local.slice(0,10) !== date) continue;
+      const time = local.slice(11,16);
+      samples.push({ time, minute:minutes(time), occurredAt:r.occurredAt, value:r.value, segment:r.id, resting:null, manual:true });
+    }
+    samples.sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt));
     const average = kind => {
       const points = samples.filter(point => point.resting === kind);
       return points.length ? Math.round(points.reduce((sum, point) => sum + point.value, 0) / points.length) : null;
@@ -26,7 +35,7 @@
     const last = data.latest;
     if (!last) return null;
     const minute = selection?.date === data.date && Number.isInteger(selection.minute) && selection.minute >= 0 && selection.minute <= 1440 ? selection.minute : last.minute;
-    const exact = data.samples.find(point => point.minute === minute);
+    const exact = data.samples.findLast(point => point.minute === minute);
     return exact ? { ...exact, missing: false } : { minute, time: timeLabel(minute), value: null, missing: true };
   }
   function nearestInSegment(data, minute) {
